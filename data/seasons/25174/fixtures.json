@@ -235,24 +235,6 @@
    }
   },
   {
-   "id": 10533772,
-   "division": "Division 5",
-   "sched_date": "2026-11-17",
-   "sched_time": "19:30",
-   "round_seq": 10,
-   "is_bye": false,
-   "status": "P",
-   "dc_match_id": null,
-   "left": {
-    "id": 395302,
-    "team_name": "Commish 1"
-   },
-   "right": {
-    "id": 395452,
-    "team_name": "Boats & Hoes"
-   }
-  },
-  {
    "id": 10533775,
    "division": "Division 5",
    "sched_date": "2026-11-17",

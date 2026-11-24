@@ -199,60 +199,6 @@
    }
   },
   {
-   "id": 10572301,
-   "division": "PS Monday",
-   "sched_date": "2026-11-23",
-   "sched_time": "19:30",
-   "round_seq": 11,
-   "is_bye": false,
-   "status": "P",
-   "dc_match_id": null,
-   "left": {
-    "id": 401872,
-    "team_name": "The DartSmiths"
-   },
-   "right": {
-    "id": 401917,
-    "team_name": "Prospect (Marta)"
-   }
-  },
-  {
-   "id": 10572304,
-   "division": "PS Monday",
-   "sched_date": "2026-11-23",
-   "sched_time": "19:30",
-   "round_seq": 11,
-   "is_bye": false,
-   "status": "P",
-   "dc_match_id": null,
-   "left": {
-    "id": 401887,
-    "team_name": "Shenanigans"
-   },
-   "right": {
-    "id": 401875,
-    "team_name": "Paddy's"
-   }
-  },
-  {
-   "id": 10572307,
-   "division": "PS Monday",
-   "sched_date": "2026-11-23",
-   "sched_time": "19:30",
-   "round_seq": 11,
-   "is_bye": false,
-   "status": "P",
-   "dc_match_id": null,
-   "left": {
-    "id": 401884,
-    "team_name": "Johnny Pumps"
-   },
-   "right": {
-    "id": 401890,
-    "team_name": "Chairmen of the Other Board (Barry's)"
-   }
-  },
-  {
    "id": 10572310,
    "division": "PS Monday",
    "sched_date": "2026-11-30",
