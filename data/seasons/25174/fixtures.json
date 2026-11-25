@@ -199,24 +199,6 @@
    }
   },
   {
-   "id": 10533370,
-   "division": "Division 2",
-   "sched_date": "2026-11-17",
-   "sched_time": "19:30",
-   "round_seq": 10,
-   "is_bye": false,
-   "status": "A",
-   "dc_match_id": "6afcf5628e2f00636dcaaa93",
-   "left": {
-    "id": 395257,
-    "team_name": "UB Darts Squad"
-   },
-   "right": {
-    "id": 395266,
-    "team_name": "Dart Day Afternoon"
-   }
-  },
-  {
    "id": 10533769,
    "division": "Division 5",
    "sched_date": "2026-11-17",
@@ -271,24 +253,6 @@
    }
   },
   {
-   "id": 10533238,
-   "division": "Division 1",
-   "sched_date": "2026-11-24",
-   "sched_time": "19:30",
-   "round_seq": 11,
-   "is_bye": false,
-   "status": "P",
-   "dc_match_id": null,
-   "left": {
-    "id": 395236,
-    "team_name": "Paddy's Daddies"
-   },
-   "right": {
-    "id": 395239,
-    "team_name": "Bucktown Darts"
-   }
-  },
-  {
    "id": 10533241,
    "division": "Division 1",
    "sched_date": "2026-11-24",
@@ -304,132 +268,6 @@
    "right": {
     "id": 395248,
     "team_name": "Brazen Head"
-   }
-  },
-  {
-   "id": 10533244,
-   "division": "Division 1",
-   "sched_date": "2026-11-24",
-   "sched_time": "19:30",
-   "round_seq": 11,
-   "is_bye": false,
-   "status": "P",
-   "dc_match_id": null,
-   "left": {
-    "id": 395224,
-    "team_name": "The Tickle Tickles"
-   },
-   "right": {
-    "id": 395311,
-    "team_name": "The Craic"
-   }
-  },
-  {
-   "id": 10533373,
-   "division": "Division 2",
-   "sched_date": "2026-11-24",
-   "sched_time": "19:30",
-   "round_seq": 11,
-   "is_bye": false,
-   "status": "P",
-   "dc_match_id": null,
-   "left": {
-    "id": 395257,
-    "team_name": "UB Darts Squad"
-   },
-   "right": {
-    "id": 395233,
-    "team_name": "Moonliters (Okeefes)"
-   }
-  },
-  {
-   "id": 10533376,
-   "division": "Division 2",
-   "sched_date": "2026-11-24",
-   "sched_time": "19:30",
-   "round_seq": 11,
-   "is_bye": false,
-   "status": "P",
-   "dc_match_id": null,
-   "left": {
-    "id": 395266,
-    "team_name": "Dart Day Afternoon"
-   },
-   "right": {
-    "id": 395254,
-    "team_name": "Rullo's DC"
-   }
-  },
-  {
-   "id": 10533379,
-   "division": "Division 2",
-   "sched_date": "2026-11-24",
-   "sched_time": "19:30",
-   "round_seq": 11,
-   "is_bye": false,
-   "status": "P",
-   "dc_match_id": null,
-   "left": {
-    "id": 395221,
-    "team_name": "Prospect Darts and Chill "
-   },
-   "right": {
-    "id": 395314,
-    "team_name": "Chairmen of the Board"
-   }
-  },
-  {
-   "id": 10533508,
-   "division": "Division 3",
-   "sched_date": "2026-11-24",
-   "sched_time": "19:30",
-   "round_seq": 11,
-   "is_bye": false,
-   "status": "P",
-   "dc_match_id": null,
-   "left": {
-    "id": 395251,
-    "team_name": "Eagle Fang Darts"
-   },
-   "right": {
-    "id": 395263,
-    "team_name": "The Prospectors (Pints & Points)"
-   }
-  },
-  {
-   "id": 10533511,
-   "division": "Division 3",
-   "sched_date": "2026-11-24",
-   "sched_time": "19:30",
-   "round_seq": 11,
-   "is_bye": false,
-   "status": "P",
-   "dc_match_id": null,
-   "left": {
-    "id": 395275,
-    "team_name": "The Monro Pub"
-   },
-   "right": {
-    "id": 395260,
-    "team_name": "The Icelandic National Darts Team"
-   }
-  },
-  {
-   "id": 10533514,
-   "division": "Division 3",
-   "sched_date": "2026-11-24",
-   "sched_time": "19:30",
-   "round_seq": 11,
-   "is_bye": false,
-   "status": "P",
-   "dc_match_id": null,
-   "left": {
-    "id": 395269,
-    "team_name": "DuckDown Darts"
-   },
-   "right": {
-    "id": 395299,
-    "team_name": "Marty's Darty Party"
    }
   },
   {
@@ -451,42 +289,6 @@
    }
   },
   {
-   "id": 10533646,
-   "division": "Division 4",
-   "sched_date": "2026-11-24",
-   "sched_time": "19:30",
-   "round_seq": 11,
-   "is_bye": false,
-   "status": "P",
-   "dc_match_id": null,
-   "left": {
-    "id": 395272,
-    "team_name": "Farrell's"
-   },
-   "right": {
-    "id": 395278,
-    "team_name": "Shenanigans"
-   }
-  },
-  {
-   "id": 10533649,
-   "division": "Division 4",
-   "sched_date": "2026-11-24",
-   "sched_time": "19:30",
-   "round_seq": 11,
-   "is_bye": false,
-   "status": "P",
-   "dc_match_id": null,
-   "left": {
-    "id": 395305,
-    "team_name": "That Team"
-   },
-   "right": {
-    "id": 395287,
-    "team_name": "Dartbags (773)"
-   }
-  },
-  {
    "id": 10533778,
    "division": "Division 5",
    "sched_date": "2026-11-24",
@@ -502,42 +304,6 @@
    "right": {
     "id": 395281,
     "team_name": "Bullseye Babes Triple Threat"
-   }
-  },
-  {
-   "id": 10533781,
-   "division": "Division 5",
-   "sched_date": "2026-11-24",
-   "sched_time": "19:30",
-   "round_seq": 11,
-   "is_bye": false,
-   "status": "P",
-   "dc_match_id": null,
-   "left": {
-    "id": 395455,
-    "team_name": "Commish 2"
-   },
-   "right": {
-    "id": 395302,
-    "team_name": "Commish 1"
-   }
-  },
-  {
-   "id": 10533784,
-   "division": "Division 5",
-   "sched_date": "2026-11-24",
-   "sched_time": "19:30",
-   "round_seq": 11,
-   "is_bye": false,
-   "status": "P",
-   "dc_match_id": null,
-   "left": {
-    "id": 395293,
-    "team_name": "Bullseye Babes Double Trouble"
-   },
-   "right": {
-    "id": 395452,
-    "team_name": "Boats & Hoes"
    }
   },
   {
