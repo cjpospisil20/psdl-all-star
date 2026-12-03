@@ -95,12 +95,20 @@ This discovery removed what had been the single largest piece of remaining build
 - **A bye is a row with one side null** (`is_bye: true`, the other side's `id`/`team_name` null). So
   every past Division 1 bye lingers in the lineups feed with status `P` forever.
 - **Status `A` lingers after a match ends.** `P` pending → `A` started → `C` complete, but a finished
-  match stays `A` until it is finalised (three from 11-10 were still `A` the next afternoon). `A` is
-  not "live". DartConnect's real live list is `POST .../matches/live/{season}` (empty off match night);
-  unused, because the site never rebuilds on a Tuesday night.
-  **DartConnect's standings already count an `A` match** — its `league_points` and `matches` — though
-  `fetch.py` will not archive it and the Feed's standings leave it out until it is `C`. `verify.py`
-  §14 takes open matches back out of DartConnect's numbers before comparing (2026-11-18).
+  match stays `A` until it is finalised (three from 11-10 were still `A` the next afternoon, and one
+  of them for three weeks). `A` alone is not "live". DartConnect's real live list is
+  `POST .../matches/live/{season}` (empty off match night); unused.
+  **DartConnect's standings already count an `A` match** — its `league_points`, `matches`, legs and
+  team averages — though `fetch.py` will not archive it and the Feed's standings leave it out until
+  it is `C`. `verify.py` §14 takes open matches back out of DartConnect's numbers before comparing
+  (2026-11-18), and §11b sets their teams aside from the team averages (2026-12-02).
+- **A match still being played is in DartConnect's standings but not in `matches.json`.** The lineups
+  feed (`fixtures.json`) has it at `A` with a `dc_match_id`. `matches.json` lists a match only once it
+  is finished. The standings count it part-way: a match played, and the points and legs so far. The
+  site *does* rebuild during a match night: GitHub started Tuesday's 2 AM run at 11:34 PM on 12-01,
+  and make-ups are played on other nights (The Drunken Sailors v W2D, Wednesday 12-02). Until such a
+  match is listed, `verify._live_matches` finds it, and §14 and §11b leave its two teams out, with a
+  NOTE (2026-12-02).
 - **On the Schedule, HOME = `left`, by owner decision (2026-11-11).** DartConnect's own live view maps
   `home: left, away: right`. But the side recorded as home *on the night* matched `left` in only
   64 of 127 played matches, and some teams are `left` in 2 of 12 fixtures — so `left` is a scheduling
@@ -1399,3 +1407,42 @@ These pass: a fourth open match, and all three closed.
 
 **Verified.** `verify.py`, `build.py` (1,169 pages, byte-identical to before) and `check.py` pass on
 the archive through 11-17.
+
+### 2026-12-02 — A match still being played blocked the publish
+
+**What happened.** The site stayed on Week 11 from 11-26. Monday 11-30 and Tuesday 12-01 were
+archived but not published:
+- Tuesday's 2 AM run (Monday night's results) started at 04:34 UTC on 12-02, 21 hours late: 11:34 PM
+  on Tuesday, during match night. DuckDown Darts v The Icelandic National Darts Team was still being
+  played. DartConnect's standings counted it (12 matches each), but `matches.json` did not list it.
+  So §14 failed on their points and matches, and §11b on their averages (0.9 and 1.0 off).
+- Wednesday's 2 AM run had still not started 21 hours after its slot. A manual run at 03:58 UTC on
+  12-03 archived DuckDown v Icelandic, closed by then, but failed §14 again: The Drunken Sailors v
+  W2D, Division 4's postponed week-11 match, was being played as a make-up that Wednesday evening.
+- Earlier, §11b blocked the 11-19 and 11-24 runs. Boats & Hoes' '01 average was 0.60, then 0.55,
+  off DartConnect's (the limit is 0.5). DartConnect's figure counted the legs of its 11-10 match,
+  which sat at `A` until December, so the archive could not hold them.
+
+**Fix.** ROADMAP Step 2's rule, that a match not yet closed never fails the gate, now covers both:
+- `verify._live_matches` finds a match on an active season's lineups feed with a `dc_match_id` that
+  `matches.json` does not list. §14 leaves its two teams out of the exact comparison and prints a
+  NOTE naming the match; the check's name says how many teams it compared.
+- §11b sets aside from the team averages any team with an open or live match, with a NOTE naming
+  them. Every other team is held to the same 0.5 / 0.05.
+- A team in an open match keeps §14's exact comparison, with the open match's points taken out (#26).
+
+**Deliberate breakages, all caught:**
+- the live match's `dc_match_id` removed (the original two §14 failures return);
+- a closed match's points +1 (§14);
+- a closed match's points swapped between its sides (§14);
+- DartConnect's '01 average +1.0 for a team with nothing open (§11b).
+
+**Replayed.** The new verify passes on the archive as it stood at each of the three blocked runs
+(11-19, 11-24, 12-02), and at 11-25.
+
+**Worth knowing.**
+- While a match is live, its two teams' points and averages go unchecked. The first run after it is
+  listed checks them again.
+- All six Division 5 teams have an open match at the moment, so §11b checks 23 of Tuesday's 31 teams.
+
+**Verified.** `verify.py`, `build.py` (1,171 pages) and `check.py` pass on the archive through 12-01.
