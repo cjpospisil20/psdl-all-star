@@ -253,24 +253,6 @@
    }
   },
   {
-   "id": 10533643,
-   "division": "Division 4",
-   "sched_date": "2026-11-24",
-   "sched_time": "19:30",
-   "round_seq": 11,
-   "is_bye": false,
-   "status": "A",
-   "dc_match_id": "6b10bb25607ac872ee10ce52",
-   "left": {
-    "id": 395308,
-    "team_name": "The Drunken Sailors"
-   },
-   "right": {
-    "id": 395284,
-    "team_name": "W2D (Westbury 2 Dangerous)"
-   }
-  },
-  {
    "id": 10533778,
    "division": "Division 5",
    "sched_date": "2026-11-24",
