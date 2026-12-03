@@ -259,8 +259,8 @@
    "sched_time": "19:30",
    "round_seq": 11,
    "is_bye": false,
-   "status": "P",
-   "dc_match_id": null,
+   "status": "A",
+   "dc_match_id": "6b10bb25607ac872ee10ce52",
    "left": {
     "id": 395308,
     "team_name": "The Drunken Sailors"
@@ -304,24 +304,6 @@
    "right": {
     "id": 395248,
     "team_name": "Brazen Head"
-   }
-  },
-  {
-   "id": 10533517,
-   "division": "Division 3",
-   "sched_date": "2026-12-01",
-   "sched_time": "19:30",
-   "round_seq": 12,
-   "is_bye": false,
-   "status": "A",
-   "dc_match_id": "6b0f6de2607ac872ee0f5dc4",
-   "left": {
-    "id": 395260,
-    "team_name": "The Icelandic National Darts Team"
-   },
-   "right": {
-    "id": 395269,
-    "team_name": "DuckDown Darts"
    }
   },
   {
