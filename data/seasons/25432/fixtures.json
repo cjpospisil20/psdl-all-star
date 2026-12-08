@@ -235,60 +235,6 @@
    }
   },
   {
-   "id": 10572325,
-   "division": "PS Monday",
-   "sched_date": "2026-12-07",
-   "sched_time": "19:30",
-   "round_seq": 13,
-   "is_bye": false,
-   "status": "P",
-   "dc_match_id": null,
-   "left": {
-    "id": 401875,
-    "team_name": "Paddy's"
-   },
-   "right": {
-    "id": 401890,
-    "team_name": "Chairmen of the Other Board (Barry's)"
-   }
-  },
-  {
-   "id": 10572328,
-   "division": "PS Monday",
-   "sched_date": "2026-12-07",
-   "sched_time": "19:30",
-   "round_seq": 13,
-   "is_bye": false,
-   "status": "P",
-   "dc_match_id": null,
-   "left": {
-    "id": 401887,
-    "team_name": "Shenanigans"
-   },
-   "right": {
-    "id": 401884,
-    "team_name": "Johnny Pumps"
-   }
-  },
-  {
-   "id": 10572331,
-   "division": "PS Monday",
-   "sched_date": "2026-12-07",
-   "sched_time": "19:30",
-   "round_seq": 13,
-   "is_bye": false,
-   "status": "P",
-   "dc_match_id": null,
-   "left": {
-    "id": 401893,
-    "team_name": "BuckTown Falcons"
-   },
-   "right": {
-    "id": 401872,
-    "team_name": "The DartSmiths"
-   }
-  },
-  {
    "id": 10572334,
    "division": "PS Monday",
    "sched_date": "2026-12-14",

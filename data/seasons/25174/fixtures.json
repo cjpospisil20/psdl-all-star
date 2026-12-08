@@ -181,42 +181,6 @@
    }
   },
   {
-   "id": 10533769,
-   "division": "Division 5",
-   "sched_date": "2026-11-17",
-   "sched_time": "19:30",
-   "round_seq": 10,
-   "is_bye": false,
-   "status": "A",
-   "dc_match_id": "6afcf55d8e2f00636dcaaa69",
-   "left": {
-    "id": 395293,
-    "team_name": "Bullseye Babes Double Trouble"
-   },
-   "right": {
-    "id": 395281,
-    "team_name": "Bullseye Babes Triple Threat"
-   }
-  },
-  {
-   "id": 10533775,
-   "division": "Division 5",
-   "sched_date": "2026-11-17",
-   "sched_time": "19:30",
-   "round_seq": 10,
-   "is_bye": false,
-   "status": "A",
-   "dc_match_id": "6afcf53c8e2f00636dcaa9d7",
-   "left": {
-    "id": 395455,
-    "team_name": "Commish 2"
-   },
-   "right": {
-    "id": 401530,
-    "team_name": "Those Divas"
-   }
-  },
-  {
    "id": 10533235,
    "division": "Division 1",
    "sched_date": "2026-11-24",
@@ -253,24 +217,6 @@
    }
   },
   {
-   "id": 10533778,
-   "division": "Division 5",
-   "sched_date": "2026-11-24",
-   "sched_time": "19:30",
-   "round_seq": 11,
-   "is_bye": false,
-   "status": "P",
-   "dc_match_id": null,
-   "left": {
-    "id": 401530,
-    "team_name": "Those Divas"
-   },
-   "right": {
-    "id": 395281,
-    "team_name": "Bullseye Babes Triple Threat"
-   }
-  },
-  {
    "id": 10533256,
    "division": "Division 1",
    "sched_date": "2026-12-01",
@@ -286,60 +232,6 @@
    "right": {
     "id": 395248,
     "team_name": "Brazen Head"
-   }
-  },
-  {
-   "id": 10533787,
-   "division": "Division 5",
-   "sched_date": "2026-12-01",
-   "sched_time": "19:30",
-   "round_seq": 12,
-   "is_bye": false,
-   "status": "A",
-   "dc_match_id": "6b0f692c607ac872ee0f4a18",
-   "left": {
-    "id": 395302,
-    "team_name": "Commish 1"
-   },
-   "right": {
-    "id": 395293,
-    "team_name": "Bullseye Babes Double Trouble"
-   }
-  },
-  {
-   "id": 10533790,
-   "division": "Division 5",
-   "sched_date": "2026-12-01",
-   "sched_time": "19:30",
-   "round_seq": 12,
-   "is_bye": false,
-   "status": "A",
-   "dc_match_id": "6b0f6740607ac872ee0f4367",
-   "left": {
-    "id": 395452,
-    "team_name": "Boats & Hoes"
-   },
-   "right": {
-    "id": 401530,
-    "team_name": "Those Divas"
-   }
-  },
-  {
-   "id": 10533793,
-   "division": "Division 5",
-   "sched_date": "2026-12-01",
-   "sched_time": "19:30",
-   "round_seq": 12,
-   "is_bye": false,
-   "status": "A",
-   "dc_match_id": "6b0f6940607ac872ee0f4a52",
-   "left": {
-    "id": 395455,
-    "team_name": "Commish 2"
-   },
-   "right": {
-    "id": 395281,
-    "team_name": "Bullseye Babes Triple Threat"
    }
   },
   {
