@@ -199,24 +199,6 @@
    }
   },
   {
-   "id": 10533241,
-   "division": "Division 1",
-   "sched_date": "2026-11-24",
-   "sched_time": "19:30",
-   "round_seq": 11,
-   "is_bye": false,
-   "status": "P",
-   "dc_match_id": null,
-   "left": {
-    "id": 395227,
-    "team_name": "Smith's P.S."
-   },
-   "right": {
-    "id": 395248,
-    "team_name": "Brazen Head"
-   }
-  },
-  {
    "id": 10533256,
    "division": "Division 1",
    "sched_date": "2026-12-01",
@@ -253,96 +235,6 @@
    }
   },
   {
-   "id": 10533391,
-   "division": "Division 2",
-   "sched_date": "2026-12-08",
-   "sched_time": "19:30",
-   "round_seq": 13,
-   "is_bye": false,
-   "status": "P",
-   "dc_match_id": null,
-   "left": {
-    "id": 395314,
-    "team_name": "Chairmen of the Board"
-   },
-   "right": {
-    "id": 395266,
-    "team_name": "Dart Day Afternoon"
-   }
-  },
-  {
-   "id": 10533661,
-   "division": "Division 4",
-   "sched_date": "2026-12-08",
-   "sched_time": "19:30",
-   "round_seq": 13,
-   "is_bye": false,
-   "status": "P",
-   "dc_match_id": null,
-   "left": {
-    "id": 395305,
-    "team_name": "That Team"
-   },
-   "right": {
-    "id": 395272,
-    "team_name": "Farrell's"
-   }
-  },
-  {
-   "id": 10533667,
-   "division": "Division 4",
-   "sched_date": "2026-12-08",
-   "sched_time": "19:30",
-   "round_seq": 13,
-   "is_bye": false,
-   "status": "P",
-   "dc_match_id": null,
-   "left": {
-    "id": 395287,
-    "team_name": "Dartbags (773)"
-   },
-   "right": {
-    "id": 395308,
-    "team_name": "The Drunken Sailors"
-   }
-  },
-  {
-   "id": 10533796,
-   "division": "Division 5",
-   "sched_date": "2026-12-08",
-   "sched_time": "19:30",
-   "round_seq": 13,
-   "is_bye": false,
-   "status": "A",
-   "dc_match_id": "6b18a571607ac872ee179e00",
-   "left": {
-    "id": 395452,
-    "team_name": "Boats & Hoes"
-   },
-   "right": {
-    "id": 395455,
-    "team_name": "Commish 2"
-   }
-  },
-  {
-   "id": 10533799,
-   "division": "Division 5",
-   "sched_date": "2026-12-08",
-   "sched_time": "19:30",
-   "round_seq": 13,
-   "is_bye": false,
-   "status": "A",
-   "dc_match_id": "6b18a676607ac872ee17a186",
-   "left": {
-    "id": 395302,
-    "team_name": "Commish 1"
-   },
-   "right": {
-    "id": 395281,
-    "team_name": "Bullseye Babes Triple Threat"
-   }
-  },
-  {
    "id": 10533271,
    "division": "Division 1",
    "sched_date": "2026-12-15",
@@ -367,15 +259,15 @@
    "sched_time": "19:30",
    "round_seq": 14,
    "is_bye": false,
-   "status": "P",
-   "dc_match_id": null,
+   "status": "A",
+   "dc_match_id": "6b21dd1b607ac872ee1fd586",
    "left": {
-    "id": 395227,
-    "team_name": "Smith's P.S."
-   },
-   "right": {
     "id": 395242,
     "team_name": "Westbury Inn"
+   },
+   "right": {
+    "id": 395227,
+    "team_name": "Smith's P.S."
    }
   },
   {
@@ -385,8 +277,8 @@
    "sched_time": "19:30",
    "round_seq": 14,
    "is_bye": false,
-   "status": "P",
-   "dc_match_id": null,
+   "status": "A",
+   "dc_match_id": "6b21dde3607ac872ee1fd81d",
    "left": {
     "id": 395236,
     "team_name": "Paddy's Daddies"
@@ -403,8 +295,8 @@
    "sched_time": "19:30",
    "round_seq": 14,
    "is_bye": false,
-   "status": "P",
-   "dc_match_id": null,
+   "status": "A",
+   "dc_match_id": "6b21e43d607ac872ee1fed30",
    "left": {
     "id": 395239,
     "team_name": "Bucktown Darts"
@@ -421,8 +313,8 @@
    "sched_time": "19:30",
    "round_seq": 14,
    "is_bye": false,
-   "status": "P",
-   "dc_match_id": null,
+   "status": "A",
+   "dc_match_id": "6b21dda7607ac872ee1fd753",
    "left": {
     "id": 395257,
     "team_name": "UB Darts Squad"
@@ -439,15 +331,15 @@
    "sched_time": "19:30",
    "round_seq": 14,
    "is_bye": false,
-   "status": "P",
-   "dc_match_id": null,
+   "status": "A",
+   "dc_match_id": "6b21e222607ac872ee1fe61b",
    "left": {
-    "id": 395266,
-    "team_name": "Dart Day Afternoon"
-   },
-   "right": {
     "id": 395221,
     "team_name": "Prospect Darts and Chill "
+   },
+   "right": {
+    "id": 395266,
+    "team_name": "Dart Day Afternoon"
    }
   },
   {
@@ -457,15 +349,15 @@
    "sched_time": "19:30",
    "round_seq": 14,
    "is_bye": false,
-   "status": "P",
-   "dc_match_id": null,
+   "status": "A",
+   "dc_match_id": "6b21df0b607ac872ee1fdbbc",
    "left": {
-    "id": 395233,
-    "team_name": "Moonliters (Okeefes)"
-   },
-   "right": {
     "id": 395314,
     "team_name": "Chairmen of the Board"
+   },
+   "right": {
+    "id": 395233,
+    "team_name": "Moonliters (Okeefes)"
    }
   },
   {
@@ -475,8 +367,8 @@
    "sched_time": "19:30",
    "round_seq": 14,
    "is_bye": false,
-   "status": "P",
-   "dc_match_id": null,
+   "status": "A",
+   "dc_match_id": "6b21e2d2607ac872ee1fe863",
    "left": {
     "id": 395251,
     "team_name": "Eagle Fang Darts"
@@ -493,15 +385,15 @@
    "sched_time": "19:30",
    "round_seq": 14,
    "is_bye": false,
-   "status": "P",
-   "dc_match_id": null,
+   "status": "A",
+   "dc_match_id": "6b21e0d5607ac872ee1fe198",
    "left": {
-    "id": 395275,
-    "team_name": "The Monro Pub"
-   },
-   "right": {
     "id": 395269,
     "team_name": "DuckDown Darts"
+   },
+   "right": {
+    "id": 395275,
+    "team_name": "The Monro Pub"
    }
   },
   {
@@ -511,8 +403,8 @@
    "sched_time": "19:30",
    "round_seq": 14,
    "is_bye": false,
-   "status": "P",
-   "dc_match_id": null,
+   "status": "A",
+   "dc_match_id": "6b21e1d0607ac872ee1fe4f9",
    "left": {
     "id": 395263,
     "team_name": "The Prospectors (Pints & Points)"
@@ -529,8 +421,8 @@
    "sched_time": "19:30",
    "round_seq": 14,
    "is_bye": false,
-   "status": "P",
-   "dc_match_id": null,
+   "status": "A",
+   "dc_match_id": "6b21df2e607ac872ee1fdc3c",
    "left": {
     "id": 395308,
     "team_name": "The Drunken Sailors"
@@ -547,8 +439,8 @@
    "sched_time": "19:30",
    "round_seq": 14,
    "is_bye": false,
-   "status": "P",
-   "dc_match_id": null,
+   "status": "A",
+   "dc_match_id": "6b21e483607ac872ee1fee4f",
    "left": {
     "id": 395272,
     "team_name": "Farrell's"
@@ -565,15 +457,15 @@
    "sched_time": "19:30",
    "round_seq": 14,
    "is_bye": false,
-   "status": "P",
-   "dc_match_id": null,
+   "status": "A",
+   "dc_match_id": "6b21de49607ac872ee1fd937",
    "left": {
-    "id": 395284,
-    "team_name": "W2D (Westbury 2 Dangerous)"
-   },
-   "right": {
     "id": 395305,
     "team_name": "That Team"
+   },
+   "right": {
+    "id": 395284,
+    "team_name": "W2D (Westbury 2 Dangerous)"
    }
   },
   {
@@ -583,15 +475,15 @@
    "sched_time": "19:30",
    "round_seq": 14,
    "is_bye": false,
-   "status": "P",
-   "dc_match_id": null,
+   "status": "A",
+   "dc_match_id": "6b21e020607ac872ee1fdf44",
    "left": {
-    "id": 401530,
-    "team_name": "Those Divas"
-   },
-   "right": {
     "id": 395302,
     "team_name": "Commish 1"
+   },
+   "right": {
+    "id": 401530,
+    "team_name": "Those Divas"
    }
   },
   {
@@ -601,8 +493,8 @@
    "sched_time": "19:30",
    "round_seq": 14,
    "is_bye": false,
-   "status": "P",
-   "dc_match_id": null,
+   "status": "A",
+   "dc_match_id": "6b21de3a607ac872ee1fd90b",
    "left": {
     "id": 395455,
     "team_name": "Commish 2"
