@@ -277,8 +277,8 @@
    "sched_time": "19:30",
    "round_seq": 14,
    "is_bye": false,
-   "status": "P",
-   "dc_match_id": null,
+   "status": "A",
+   "dc_match_id": "6b23334d607ac872ee2122fd",
    "left": {
     "id": 395281,
     "team_name": "Bullseye Babes Triple Threat"
