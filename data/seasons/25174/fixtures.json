@@ -289,183 +289,21 @@
    }
   },
   {
-   "id": 10533409,
-   "division": "Division 2",
-   "sched_date": "2026-12-22",
-   "sched_time": "19:30",
-   "round_seq": 15,
-   "is_bye": false,
-   "status": "P",
-   "dc_match_id": null,
-   "left": {
-    "id": 395221,
-    "team_name": "Prospect Darts and Chill "
-   },
-   "right": {
-    "id": 395233,
-    "team_name": "Moonliters (Okeefes)"
-   }
-  },
-  {
-   "id": 10533412,
-   "division": "Division 2",
-   "sched_date": "2026-12-22",
-   "sched_time": "19:30",
-   "round_seq": 15,
-   "is_bye": false,
-   "status": "P",
-   "dc_match_id": null,
-   "left": {
-    "id": 395314,
-    "team_name": "Chairmen of the Board"
-   },
-   "right": {
-    "id": 395254,
-    "team_name": "Rullo's DC"
-   }
-  },
-  {
-   "id": 10533415,
-   "division": "Division 2",
-   "sched_date": "2026-12-22",
-   "sched_time": "19:30",
-   "round_seq": 15,
-   "is_bye": false,
-   "status": "P",
-   "dc_match_id": null,
-   "left": {
-    "id": 395266,
-    "team_name": "Dart Day Afternoon"
-   },
-   "right": {
-    "id": 395257,
-    "team_name": "UB Darts Squad"
-   }
-  },
-  {
-   "id": 10533544,
-   "division": "Division 3",
-   "sched_date": "2026-12-22",
-   "sched_time": "19:30",
-   "round_seq": 15,
-   "is_bye": false,
-   "status": "P",
-   "dc_match_id": null,
-   "left": {
-    "id": 395269,
-    "team_name": "DuckDown Darts"
-   },
-   "right": {
-    "id": 395263,
-    "team_name": "The Prospectors (Pints & Points)"
-   }
-  },
-  {
-   "id": 10533547,
-   "division": "Division 3",
-   "sched_date": "2026-12-22",
-   "sched_time": "19:30",
-   "round_seq": 15,
-   "is_bye": false,
-   "status": "P",
-   "dc_match_id": null,
-   "left": {
-    "id": 395299,
-    "team_name": "Marty's Darty Party"
-   },
-   "right": {
-    "id": 395260,
-    "team_name": "The Icelandic National Darts Team"
-   }
-  },
-  {
-   "id": 10533550,
-   "division": "Division 3",
-   "sched_date": "2026-12-22",
-   "sched_time": "19:30",
-   "round_seq": 15,
-   "is_bye": false,
-   "status": "P",
-   "dc_match_id": null,
-   "left": {
-    "id": 395275,
-    "team_name": "The Monro Pub"
-   },
-   "right": {
-    "id": 395251,
-    "team_name": "Eagle Fang Darts"
-   }
-  },
-  {
-   "id": 10533679,
-   "division": "Division 4",
-   "sched_date": "2026-12-22",
-   "sched_time": "19:30",
-   "round_seq": 15,
-   "is_bye": false,
-   "status": "P",
-   "dc_match_id": null,
-   "left": {
-    "id": 395287,
-    "team_name": "Dartbags (773)"
-   },
-   "right": {
-    "id": 395284,
-    "team_name": "W2D (Westbury 2 Dangerous)"
-   }
-  },
-  {
-   "id": 10533682,
-   "division": "Division 4",
-   "sched_date": "2026-12-22",
-   "sched_time": "19:30",
-   "round_seq": 15,
-   "is_bye": false,
-   "status": "P",
-   "dc_match_id": null,
-   "left": {
-    "id": 395305,
-    "team_name": "That Team"
-   },
-   "right": {
-    "id": 395278,
-    "team_name": "Shenanigans"
-   }
-  },
-  {
-   "id": 10533685,
-   "division": "Division 4",
-   "sched_date": "2026-12-22",
-   "sched_time": "19:30",
-   "round_seq": 15,
-   "is_bye": false,
-   "status": "P",
-   "dc_match_id": null,
-   "left": {
-    "id": 395272,
-    "team_name": "Farrell's"
-   },
-   "right": {
-    "id": 395308,
-    "team_name": "The Drunken Sailors"
-   }
-  },
-  {
    "id": 10533814,
    "division": "Division 5",
    "sched_date": "2026-12-22",
    "sched_time": "19:30",
    "round_seq": 15,
    "is_bye": false,
-   "status": "P",
-   "dc_match_id": null,
+   "status": "A",
+   "dc_match_id": "6b2b1c60607ac872ee2763d5",
    "left": {
-    "id": 395293,
-    "team_name": "Bullseye Babes Double Trouble"
-   },
-   "right": {
     "id": 395281,
     "team_name": "Bullseye Babes Triple Threat"
+   },
+   "right": {
+    "id": 395293,
+    "team_name": "Bullseye Babes Double Trouble"
    }
   },
   {
@@ -475,8 +313,8 @@
    "sched_time": "19:30",
    "round_seq": 15,
    "is_bye": false,
-   "status": "P",
-   "dc_match_id": null,
+   "status": "A",
+   "dc_match_id": "6b2b19b0607ac872ee275c77",
    "left": {
     "id": 395452,
     "team_name": "Boats & Hoes"
@@ -484,24 +322,6 @@
    "right": {
     "id": 395302,
     "team_name": "Commish 1"
-   }
-  },
-  {
-   "id": 10533820,
-   "division": "Division 5",
-   "sched_date": "2026-12-22",
-   "sched_time": "19:30",
-   "round_seq": 15,
-   "is_bye": false,
-   "status": "P",
-   "dc_match_id": null,
-   "left": {
-    "id": 395455,
-    "team_name": "Commish 2"
-   },
-   "right": {
-    "id": 401530,
-    "team_name": "Those Divas"
    }
   }
  ]
