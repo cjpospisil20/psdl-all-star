@@ -426,12 +426,13 @@ def check_every_leg(season):
     # added up, should give them -- the team page says so. Rounding and DartConnect's own oddities
     # leave a few '01 figures a little off; only a gross difference fails.
     #
-    # DartConnect's averages also count the legs of a match it has not closed (status 'A') and of
-    # one it is still playing (_live_matches), and the archive holds closed matches only. So a
-    # team with such a match is set aside until it closes, as §14 sets its points aside: one open
-    # match put Boats & Hoes' '01 0.6 off and blocked the 2026-11-19 and 2026-11-24 deploys.
-    _open_labels, _open_pts, open_mp = _open_matches(season)
-    unarchived = set(open_mp) | _live_matches(season)[1]
+    # DartConnect's averages count every match it has started, and the site holds the turns of
+    # every played match -- closed ones archived, unclosed ones ('A') from their open/ copy
+    # (2026-12-24). Before that copy existed, one unclosed match put Boats & Hoes' '01 0.6 off and
+    # blocked the 2026-11-19 and 2026-11-24 deploys. A team is set aside only while DartConnect
+    # counts legs the site cannot hold: a match still being played (_live_matches), or one with
+    # no copy yet (_not_loaded) -- a failed fetch, picked up by the next run.
+    unarchived = _live_matches(season)[1] | _not_loaded(season)[1]
     exact, wide, teams, aside = 0, [], 0, []
     for c in season["standings"]["competitors"]:
         team = players.clean_team(c["team_name"])
@@ -450,8 +451,8 @@ def check_every_leg(season):
                 or abs(mpr - Decimal(str(c["mpr"]))) > Decimal("0.05"):
             wide.append(f"{team}: '01 {three:.2f} v {c['ppr']}, CRK {mpr:.2f} v {c['mpr']}")
     if aside:
-        print(f"  NOTE  set aside from the team averages until DartConnect closes their match, "
-              f"which its averages count and the archive does not hold yet: {', '.join(aside)}")
+        print(f"  NOTE  set aside from the team averages, which count a match whose turns the "
+              f"site does not hold yet: {', '.join(aside)}")
     print(f"  NOTE  {exact} of {teams} teams' players add up exactly to DartConnect's '01 and CRK")
     check(f"all {teams} teams' players add up to DartConnect's team averages, near enough",
           not wide, str(wide[:3]))
@@ -542,17 +543,20 @@ def check_both_nights(seasons):
         check("no leader card repeats the one before it for the same division", True)
 
 
-def _open_matches(season):
-    """Matches on the schedule DartConnect has not closed yet, and what they add to its standings.
+def _other_status(season):
+    """Matches on the schedule with a status other than played ('A') or closed ('C'), and what
+    they add to DartConnect's standings. None has been seen; if one appears, its meaning is
+    unknown, so it is taken back out of DartConnect's numbers rather than failing the gate.
 
     Returns ([label], {team_id: league points}, {team_id: matches}). A side counts exactly as in
     feed.standings_by_night: it has a team id and a `points` field.
     """
+    import feed as feed_mod
     labels, pts, played = [], collections.Counter(), collections.Counter()
     for division, by_date in season["schedule"].get("reg", {}).items():
         for date, matches in by_date.items():
             for m in matches:
-                if m.get("status") == "C":
+                if m.get("status") in feed_mod.PLAYED:
                     continue
                 left, right = m.get("left") or {}, m.get("right") or {}
                 labels.append(f"{division} {date} {players.clean_team(left.get('team_name'))} v "
@@ -597,21 +601,38 @@ def _live_matches(season):
     return labels, teams
 
 
+def _not_loaded(season):
+    """Matches on the schedule whose turns the site does not hold: no archived recap and no open
+    copy. DartConnect's team averages count their legs all the same. Returns ([label], {team_id}).
+    """
+    loaded = {m["id"] for m in season["matches"]}
+    labels, teams = [], set()
+    for division, date, m in events.fetch.iter_matches(season["schedule"]):
+        if m["dc_match_id"] in loaded:
+            continue
+        left, right = m.get("left") or {}, m.get("right") or {}
+        labels.append(f"{division} {date} {players.clean_team(left.get('team_name'))} v "
+                      f"{players.clean_team(right.get('team_name'))} "
+                      f"(status={m.get('status')!r})")
+        teams.update(side["id"] for side in (left, right) if side.get("id"))
+    return labels, teams
+
+
 def check_feed_accuracy(seasons):
     """Section 14: the Feed's standings agree with DartConnect.
 
-    The Feed's standings count only the matches DartConnect has closed (status 'C'), the same
-    ones fetch.py archives. DartConnect's own standings also count a match it has not closed yet
-    (status 'A'), and most weeks a match or two sits at 'A' for a day or more after the night.
-    All 12 such matches seen on Fall 2026's first ten Tuesdays were already in DartConnect's
-    league points and matches played. So their points come back out of DartConnect's numbers
-    before comparing: the two must still agree exactly, and a match that is only waiting to be
-    closed never fails the gate (ROADMAP Step 2). Counting them in full blocked the 2026-11-18
-    deploy over three such matches.
+    The Feed's standings count every match DartConnect lists as played, closed ('C') or not yet
+    closed ('A') -- as DartConnect's own standings do, and as the site counts them (2026-12-24).
+    Every such match seen on Fall 2026's Tuesdays was in DartConnect's league points and matches
+    played, so the two must agree exactly. (Until 2026-12-24 the Feed counted closed matches only
+    and an 'A' match's points were taken back out of DartConnect's numbers first; counting them
+    in full on one side only blocked the 2026-11-18 deploy.)
 
     A match still being played is in DartConnect's standings too, part-way, but not yet in its
     match list, so its points are unknown here (_live_matches). Its two teams sit out the exact
-    comparison until it is listed -- for the few hours a match lasts -- and a NOTE names it.
+    comparison until it is listed -- for the few hours a match lasts -- and a NOTE names it. So
+    does a match with a status nobody has explained (_other_status): never seen, and taken back
+    out of DartConnect's numbers rather than failing the gate (ROADMAP Step 2).
     """
     print("\n14. The Feed agrees with DartConnect")
     import feed as feed_mod
@@ -621,10 +642,11 @@ def check_feed_accuracy(seasons):
         if not cumulative:
             continue
         _date, final_pts, final_played = cumulative[-1]
-        open_labels, open_pts, open_mp = _open_matches(season)
+        open_labels, open_pts, open_mp = _other_status(season)
         if open_labels:
-            print(f"  NOTE  {night}: {len(open_labels)} match(es) DartConnect has not closed, "
-                  f"in its standings but not yet the Feed's: {'; '.join(open_labels)}")
+            print(f"  NOTE  {night}: {len(open_labels)} match(es) with a status that is neither "
+                  f"played nor closed, taken back out of DartConnect's numbers: "
+                  f"{'; '.join(open_labels)}")
         live_labels, live_teams = _live_matches(season)
         if live_labels:
             print(f"  NOTE  {night}: {len(live_labels)} match(es) still being played, in "
@@ -642,15 +664,68 @@ def check_feed_accuracy(seasons):
             if got_pts != expect_pts:
                 wrong_pts.append(f"{players.clean_team(c['team_name'])}: "
                                  f"computed {got_pts}, DC {c['league_points']}"
-                                 + (f" less {open_pts[tid]} not closed" if open_pts[tid] else ""))
+                                 + (f" less {open_pts[tid]} unexplained" if open_pts[tid] else ""))
             if got_mp != expect_mp:
                 wrong_mp.append(f"{players.clean_team(c['team_name'])}: "
                                 f"computed {got_mp}, DC {c['matches']}"
-                                + (f" less {open_mp[tid]} not closed" if open_mp[tid] else ""))
+                                + (f" less {open_mp[tid]} unexplained" if open_mp[tid] else ""))
         check(f"{night}: league points match DartConnect for all "
               f"{len(dc)} teams", not wrong_pts, str(wrong_pts[:3]))
         check(f"{night}: matches played match DartConnect for all "
               f"{len(dc)} teams", not wrong_mp, str(wrong_mp[:3]))
+
+
+def check_open_matches(seasons):
+    """Section 15: matches DartConnect has not closed -- counted now, marked NOT FINAL YET.
+
+    A match DartConnect lists as played but has not closed (status 'A') is kept in open/,
+    refetched every run, and never archived until it closes (fetch.archive_season, 2026-12-24).
+    So open/ must hold exactly those matches: a copy left behind after its match was archived, or
+    after DartConnect stopped listing it, would put hits on the site that DartConnect no longer
+    has. The one exception is a match that has closed but whose archiving failed this run: it
+    keeps its copy, still NOT FINAL YET, until the next run archives it -- noted, not failed.
+    And every hit and match from a copy is provisional, so the site can mark it, and no other is.
+    """
+    print("\n15. Matches DartConnect has not closed -- counted now, marked NOT FINAL YET")
+    both, stale, flagged_wrong, counted, waiting, closing = [], [], [], 0, [], []
+    for s in seasons:
+        name = f"{s['label']} · {s['night']}"
+        listed = {m["dc_match_id"]: (division, date, m)
+                  for division, date, m in events.fetch.iter_matches(s["schedule"])}
+        archived = {p.stem for p in (s["dir"] / "recaps").glob("*.json")}
+        held = {p.stem for p in (s["dir"] / "open").glob("*.json")}
+        both += [f"{name}: {mid}" for mid in sorted(held & archived)]
+        for mid in sorted(held - archived):
+            status = listed[mid][2].get("status") if mid in listed else None
+            if status == "C":
+                closing.append(f"{name}: {listed[mid][0]} {listed[mid][1]} {mid}")
+            elif status != "A":
+                stale.append(f"{name}: {mid} "
+                             f"({'status ' + repr(status) if mid in listed else 'not listed'})")
+        opened = held - archived
+        flagged_wrong += [f"{name}: {h['player']} {h['code']} {h['date']}" for h in s["hits"]
+                          if bool(h.get("provisional")) != (h["match_id"] in opened)]
+        flagged_wrong += [f"{name}: match {m['id']}" for m in s["matches"]
+                          if bool(m.get("provisional")) != (m["id"] in opened)]
+        for m in sorted((m for m in s["matches"] if m["provisional"]),
+                        key=lambda m: (m["date"], m["division"])):
+            counted += 1
+            print(f"  NOTE  {name}: counted, NOT FINAL YET -- {m['division']} {m['date']} "
+                  f"{m['home']} v {m['away']}, {len(m['hits'])} all star hit(s)")
+        waiting += [f"{name}: {division} {date} {mid}"
+                    for mid, (division, date, m) in listed.items()
+                    if m.get("status") == "A" and mid not in held and mid not in archived]
+    check("no match is both archived and open", not both, str(both[:3]))
+    check("every open copy is a match its season lists as played, and not archived yet",
+          not stale, str(stale[:3]))
+    check(f"every hit and match from the {counted} open match(es) is provisional, and no other is",
+          not flagged_wrong, f"{len(flagged_wrong)} wrong, e.g. {flagged_wrong[:3]}")
+    for line in closing:
+        print(f"  NOTE  closed on DartConnect, but archiving it failed -- counted from its open "
+              f"copy, NOT FINAL YET, until the next run archives it: {line}")
+    for line in waiting:
+        print(f"  NOTE  played but not closed, and no open copy yet, so not on the site until the "
+              f"next run copies it: {line}")
 
 
 def check_archive(seasons):
@@ -852,6 +927,7 @@ def main():
     check_both_nights(seasons)
     check_feed_accuracy(seasons)
     check_archive(seasons)
+    check_open_matches(seasons)
 
     print(f"\n{'ALL CHECKS PASSED' if not failures else str(len(failures)) + ' CHECK(S) FAILED'}")
     return 1 if failures else 0

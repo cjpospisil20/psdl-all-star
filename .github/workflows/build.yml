@@ -87,6 +87,12 @@ jobs:
       #    verify.py passing.
       #
       #    always() so a partial archive survives a mid-run fetch failure.
+      #
+      #    This also commits data/seasons/<id>/open/: the working copy of each
+      #    match DartConnect lists as played but has not closed, which the site
+      #    counts as NOT FINAL YET. Unlike recaps/, fetch.py rewrites a copy when
+      #    DartConnect's recap changes and deletes it once the match is archived,
+      #    and `git add data` stages those changes and deletions too.
       - name: Commit newly archived data
         if: always()
         run: |
@@ -138,6 +144,7 @@ jobs:
             echo "### PSDL All Star build"
             echo ""
             echo "- Archived recaps: $(find data/seasons -path '*/recaps/*.json' 2>/dev/null | wc -l | tr -d ' ') across $(find data/seasons -mindepth 1 -maxdepth 1 -type d 2>/dev/null | wc -l | tr -d ' ') seasons"
+            echo "- Played but not closed by DartConnect, shown NOT FINAL YET: $(find data/seasons -path '*/open/*.json' 2>/dev/null | wc -l | tr -d ' ')"
             echo "- Generated pages: $(find public -name '*.html' 2>/dev/null | wc -l | tr -d ' ')"
           } >> "$GITHUB_STEP_SUMMARY"
 

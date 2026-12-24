@@ -175,6 +175,16 @@ on the Schedule, from first darts to midnight — is gold the other way round: a
 each match card, a gold division label, and a gold `LIVE NOW` label with a gold dot. No fill, no
 red, no animation.
 
+**Not final yet** (2026-12-24) is not gold at all. A match DartConnect lists as played but has not
+closed counts on the site at once. Each hit, award entry and Feed card from it carries a small
+`NOT FINAL YET` tag after its recap link: 9px caps, letter-spaced, in the muted grey with a 1px
+muted outline, and no fill (`.tag`). The tag means "pending", not "special", so it never borrows
+the gold. Every page whose figures count such a match says so once, at the end of its caption:
+how many matches, that they count already, and that a change DartConnect makes before closing
+one will show here. A board or team page shows totals, not rows, so its sentence says the tags
+are on each player's page. A past season with such a match reads `NOT FINAL YET` where its
+status strip would say `FINAL`.
+
 ## Hard requirements
 
 1. **Never rebuild the 29-column spreadsheet.** Measured over one real week: 68 of 104 scoring

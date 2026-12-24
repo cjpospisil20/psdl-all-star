@@ -2,6 +2,8 @@
 
 This is the single entry point the site build uses. Nothing below reaches the network -- it
 reads only what `fetch.py` has already archived, so a build is reproducible and works offline.
+That includes the open/ copy of each match DartConnect lists as played but has not closed: it
+counts like any other, and everything from it is marked provisional (2026-12-24).
 
 The archive holds every season of both leagues (data/seasons.json lists them). load_season()
 with no argument is the primary (Tuesday) league's current season -- what the site has always
@@ -113,6 +115,7 @@ def merge_stages(parts):
     legs_by_player = collections.Counter()
     hit_nights_by_player = collections.defaultdict(set)
     nights_by_player = collections.defaultdict(set)
+    open_by_player = collections.defaultdict(set)
     all_dates = set()
     week_of = {}
     division = first["divisions"][0] if first.get("divisions") else divisions(first)[0]
@@ -137,6 +140,8 @@ def merge_stages(parts):
             hit_nights_by_player[player].update(nights)
         for player, nights in stage["nights_by_player"].items():
             nights_by_player[player].update(nights)
+        for player, ids in stage["open_by_player"].items():
+            open_by_player[player].update(ids)
 
     teams = players.team_map(all_sided)
     for h in all_hits:
@@ -173,6 +178,7 @@ def merge_stages(parts):
         "legs_by_player": dict(legs_by_player),
         "hit_nights_by_player": dict(hit_nights_by_player),
         "nights_by_player": dict(nights_by_player),
+        "open_by_player": dict(open_by_player),
         "season_nights": {},
         "missing":    [m for s in loaded for m in s["missing"]],
         "fixtures":   [],
@@ -262,21 +268,35 @@ def load_season(season_id=None):
     legs_by_player = collections.Counter()
     hit_nights_by_player = collections.defaultdict(set)   # dates with an all star hit
     nights_by_player = collections.defaultdict(set)       # nights played at all -- GP
+    # The matches DartConnect has not closed that each player threw in, by match id: what makes
+    # a player's averages and record NOT FINAL YET, even when the match held no all star hit.
+    open_by_player = collections.defaultdict(set)
     matches = []
     missing = []
 
     for division, date, m in entries:
+        # The archive first. A match DartConnect lists as played but has not closed (status 'A')
+        # counts from its working copy in open/, and everything from it is marked provisional:
+        # the site shows it NOT FINAL YET until the match is archived (fetch.archive_season). So
+        # does a closed match whose archiving failed this run: it keeps its copy until the next.
         path = fetch.recap_path(entry["id"], m["dc_match_id"])
+        provisional = False
         if not path.exists():
-            if m.get("status") == "C":
-                missing.append((division, date, m["dc_match_id"]))
-            continue
+            draft = fetch.open_path(entry["id"], m["dc_match_id"])
+            if m.get("status") in ("A", "C") and draft.exists():
+                path, provisional = draft, True
+            else:
+                if m.get("status") == "C":
+                    missing.append((division, date, m["dc_match_id"]))
+                continue
         props = json.loads(path.read_text(encoding="utf-8"))
         recaps.append(props)
         sides = players.resolve_sides(props, m, canonical)
         sided_recaps.append((props, sides))
         for name in players.throwers(props):
             nights_by_player[name].add(date)
+            if provisional:
+                open_by_player[name].add(m["dc_match_id"])
         legs_by_player.update(players.legs_played(props))
 
         # The division comes from the schedule, which names it as standings does -- see
@@ -287,6 +307,7 @@ def load_season(season_id=None):
             h["player"] = players.clean_name(h["player"])
             h["season"] = key
             h["night"] = entry["night"]
+            h["provisional"] = provisional
             hit_nights_by_player[h["player"]].add(date)
         hits.extend(match_hits)
         busts.update(match_busts)
@@ -304,6 +325,8 @@ def load_season(season_id=None):
             "teams":    sides,
             "recap":    allstar.RECAP_URL.format(match_id=info["id"]),
             "hits":     match_hits,
+            "provisional": provisional,
+            "status":   m.get("status"),
         })
 
     # Every player who threw gets a team, not just those who scored.
@@ -360,6 +383,7 @@ def load_season(season_id=None):
         # season per division -- empty for a season nobody has told us about. Together they
         # decide playoff eligibility; see players.playoff_minimum.
         "nights_by_player": nights_by_player,
+        "open_by_player": dict(open_by_player),
         "season_nights": players.SEASON_NIGHTS.get(entry["id"], {}),
         "missing":    missing,
         # Match nights still to come, for the Schedule tab -- from the lineups feed, since

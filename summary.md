@@ -3,7 +3,7 @@
 > **Living document.** Update this at the end of any working session. It is the handoff file for
 > future agent sessions — read it first, before exploring the code.
 
-**Last updated:** 2026-11-18
+**Last updated:** 2026-12-24
 **Owner:** cjpospisil20@gmail.com
 **Status:** Live at <https://psdartleague.com/>, rebuilt by GitHub Actions at 2 AM New York time
 the morning after each match night — 1,169 static pages from 519 archived matches across six seasons of both nights (Monday
@@ -95,13 +95,17 @@ This discovery removed what had been the single largest piece of remaining build
 - **A bye is a row with one side null** (`is_bye: true`, the other side's `id`/`team_name` null). So
   every past Division 1 bye lingers in the lineups feed with status `P` forever.
 - **Status `A` lingers after a match ends.** `P` pending → `A` started → `C` complete, but a finished
-  match stays `A` until it is finalised (three from 11-10 were still `A` the next afternoon, and one
-  of them for three weeks). `A` alone is not "live". DartConnect's real live list is
-  `POST .../matches/live/{season}` (empty off match night); unused.
-  **DartConnect's standings already count an `A` match** — its `league_points`, `matches`, legs and
-  team averages — though `fetch.py` will not archive it and the Feed's standings leave it out until
-  it is `C`. `verify.py` §14 takes open matches back out of DartConnect's numbers before comparing
-  (2026-11-18), and §11b sets their teams aside from the team averages (2026-12-02).
+  match stays `A` until it is finalised. In Fall 2026 that was 22 of Tuesday's 222 matches, 19 of
+  them in Division 5, for 0.6 to 21 days; Monday has had none. `A` alone is not "live".
+  DartConnect's real live list is `POST .../matches/live/{season}` (empty off match night); unused.
+  **DartConnect's standings count an `A` match** — its `league_points`, `matches`, legs and team
+  averages — **and since 2026-12-24 so does the site.** `fetch.archive_season` keeps each `A` match
+  in `data/seasons/<id>/open/`, refetched on every run, and archives it in `recaps/` only once it is
+  `C`, deleting the copy. Everything from a copy is `provisional` and shows NOT FINAL YET. A copy is
+  not the last word: 4 of Fall 2026's first 18 `A` matches gained points before they closed. Nor
+  can a match's game count prove it complete, since Division 5's matches run to 17 or 19 games.
+  The Feed and verify §11b and §14 count `A` and `C` alike (`feed.PLAYED`), exactly as DartConnect
+  does, so no open match is taken out or set aside any more.
 - **A match still being played is in DartConnect's standings but not in `matches.json`.** The lineups
   feed (`fixtures.json`) has it at `A` with a `dc_match_id`. `matches.json` lists a match only once it
   is finished. The standings count it part-way: a match played, and the points and legs so far. The
@@ -1409,37 +1413,123 @@ These pass: a fourth open match, and all three closed.
 **Verified.** `verify.py`, `build.py` (1,169 pages, byte-identical to before) and `check.py` pass on
 the archive through 11-17.
 
-### 2026-11-18 — A 2 AM trigger from outside GitHub
+### 2026-12-02 — A match still being played blocked the publish
 
-The owner asked for a run at 2 AM on Tuesday, so Monday night's results are up by morning the way
-Tuesday night's are on Wednesday.
-- **The run already existed:** `"17 7 * * 2"` has been in the workflow since #18 (11-12), and on
-  11-17 it published Monday's three matches.
-- **It just never ran at 2 AM.** GitHub started all 18 scheduled runs 5 to 9½ hours late, between
-  8:19 AM and 11:54 AM New York time.
-- The delay is growing:
+**What happened.** The site stayed on Week 11 from 11-26. Monday 11-30 and Tuesday 12-01 were
+archived but not published:
+- Tuesday's 2 AM run (Monday night's results) started at 04:34 UTC on 12-02, 21 hours late: 11:34 PM
+  on Tuesday, during match night. DuckDown Darts v The Icelandic National Darts Team was still being
+  played. DartConnect's standings counted it (12 matches each), but `matches.json` did not list it.
+  So §14 failed on their points and matches, and §11b on their averages (0.9 and 1.0 off).
+- Wednesday's 2 AM run had still not started 21 hours after its slot. A manual run at 03:58 UTC on
+  12-03 archived DuckDown v Icelandic, closed by then, but failed §14 again: The Drunken Sailors v
+  W2D, Division 4's postponed week-11 match, was being played as a make-up that Wednesday evening.
+- Earlier, §11b blocked the 11-19 and 11-24 runs. Boats & Hoes' '01 average was 0.60, then 0.55,
+  off DartConnect's (the limit is 0.5). DartConnect's figure counted the legs of its 11-10 match,
+  which sat at `A` until December, so the archive could not hold them.
 
-| Period | Started (UTC) | New York |
-|---|---|---|
-| Sep–Oct, slot 07:00 | 12:19–14:19 | 8:19–10:19 AM |
-| Nov, slots 07:00 / 07:17 | 15:03–16:54 | 10:03–11:54 AM |
+**Fix.** ROADMAP Step 2's rule, that a match not yet closed never fails the gate, now covers both:
+- `verify._live_matches` finds a match on an active season's lineups feed with a `dc_match_id` that
+  `matches.json` does not list. §14 leaves its two teams out of the exact comparison and prints a
+  NOTE naming the match; the check's name says how many teams it compared.
+- §11b sets aside from the team averages any team with an open or live match, with a NOTE naming
+  them. Every other team is held to the same 0.5 / 0.05.
+- A team in an open match keeps §14's exact comparison, with the open match's points taken out (#26).
 
-GitHub delays scheduled runs under load and can drop them, and no setting changes that. Moving the
-cron earlier would only risk a run during play once its queue clears.
+**Deliberate breakages, all caught:**
+- the live match's `dc_match_id` removed (the original two §14 failures return);
+- a closed match's points +1 (§14);
+- a closed match's points swapped between its sides (§14);
+- DartConnect's '01 average +1.0 for a team with nothing open (§11b).
 
-**Decision (owner).** cron-job.org starts the workflow at **02:00 America/New_York every Tuesday
-and Wednesday**. It calls `POST /repos/cjpospisil20/psdl-all-star/actions/workflows/build.yml/
-dispatches` with `{"ref":"main"}`, which is exactly what the "Run workflow" button does.
-- **The token:** a fine-grained token, this repo only, **Actions: Read and write**. It lives only
-  in the cron-job.org job.
-- **GitHub's three crons are unchanged.** They are the backup if the trigger stops, and a later
-  second pass that archives any match DartConnect closes after 2 AM.
-- **Open matches:** 2 AM will often find some, which since #26 publish around rather than block.
-- The README has the job's settings, how to renew the token, and what each failure means.
+**Replayed.** The new verify passes on the archive as it stood at each of the three blocked runs
+(11-19, 11-24, 12-02), and at 11-25.
 
-**Changed:** comments only in the workflow (no trigger, cron or step changed), README "How the
-weekly automation works" and its new "The 2 AM trigger", and the status lines here, in CLAUDE.md
-and in ROADMAP finding 9.
+**Worth knowing.**
+- While a match is live, its two teams' points and averages go unchecked. The first run after it is
+  listed checks them again.
+- All six Division 5 teams have an open match at the moment, so §11b checks 23 of Tuesday's 31 teams.
 
-**To confirm on Tue 11-24:** a `workflow_dispatch` run created at about 07:00 UTC, publishing
-Monday 11-23's matches; the GitHub `schedule` run follows later that day.
+**Verified.** `verify.py`, `build.py` (1,171 pages) and `check.py` pass on the archive through 12-01.
+
+### 2026-12-24 — A match DartConnect hasn't closed now counts at once, marked NOT FINAL YET
+
+**What happened.** Jenn Renoe threw an R9 (T15, T16, T17) on 12-22, in Division 5's Bullseye Babes
+Triple Threat v Bullseye Babes Double Trouble, and Awards didn't have it. DartConnect still listed
+that match at `A`, played but not closed, and `fetch.py` archived `C` matches only. Three more
+Division 5 matches were in the same state, two of them from 12-15: 31 all star hits in all.
+
+**How often.** Every committed snapshot of Fall 2026 Tuesday's `matches.json`, walked in order:
+- 22 of 222 matches sat at `A` at some point, 19 of them in Division 5, for 0.6 to 21 days. Monday
+  has had none.
+- 167 hits in 18 of those matches reached the site late, on the first run after DartConnect closed
+  each one.
+- In 4 of the 18, the points changed between `A` and `C`, so an `A` recap can be incomplete. Nor
+  can a game count prove a match complete: Division 5's matches end at 17 or 19 games.
+
+**Change (the owner chose "count it once it's played").**
+- `fetch.archive_season`: a `C` match is archived in `recaps/`, as before. An `A` match is fetched
+  into `open/<dc_match_id>.json` on every run that refreshes its season's schedule, and written only
+  when it differs (DartConnect served the same recap byte for byte twice). A copy goes once its match
+  is archived, or once DartConnect stops listing it as `A` or `C`. A `C` match whose archiving fails
+  keeps its copy until the next run. A season with an `A` match on disk is refreshed on every run,
+  active or not (`unclosed_on_disk`), so a season DartConnect switches off before closing its last
+  matches still closes them.
+- `events.load_season` counts an open copy like a recap and stamps every hit and match from it
+  `provisional`; `open_by_player` names each player's unclosed matches.
+- The Feed counts `A` and `C` (`feed.PLAYED`), as DartConnect's standings do. A card is NOT FINAL
+  YET when a pass over closed matches only would not produce it word for word.
+- The pages: a NOT FINAL YET tag in the small print of every hit, award entry and Feed card from
+  such a match — a muted outline, never gold — and one sentence at the end of the caption of every
+  page whose figures count one. A board or team page shows totals, so its sentence says the tags are
+  on each player's page. A past season with an unclosed match says NOT FINAL YET where it would say
+  FINAL.
+- `verify.py`: §11b and §14 hold the Division 5 teams to DartConnect's figures again, exactly, with
+  nothing taken out or set aside, because they now count the same matches DartConnect does.
+  `_open_matches` became `_other_status` (any status but `A` and `C`); `_not_loaded` sets aside a
+  team whose played match has no recap or copy on disk yet. New §15: `open/` holds exactly the
+  unclosed matches, nothing is both open and archived, and exactly the hits and matches from open
+  copies are provisional.
+- `check.py` §17 (new): of all the hit rows on the site, exactly those whose recap is an open copy
+  carry the tag; so does every Feed card about such a turn; every page with a tag explains it; the
+  tag is a muted outline.
+- The workflow's run summary counts the open copies; `git add data` already commits them, along
+  with their rewrites and deletions.
+
+**Tested.**
+- `fetch.archive_season` and `unclosed_on_disk` against a fake DartConnect, in a temporary archive
+  (29 checks, all pass):
+  - a new `A` match is copied, not archived;
+  - a refreshing run refetches and follows changes, and an unchanged recap leaves the file alone;
+  - a run that didn't refresh leaves copies alone;
+  - `A` → `C` archives and drops the copy;
+  - a failed archive keeps the copy until the next run;
+  - a failed refetch keeps the last copy;
+  - a vanished or unknown-status match's copy is dropped and reported;
+  - the other league's recap is refused;
+  - an unclosed match on disk keeps its season refreshing.
+- Deliberate breakages, each caught by the check meant for it:
+  - an open copy of an archived match (§15);
+  - an open copy of an unlisted match (§15);
+  - provisional flags dropped (§15);
+  - an open match's points +1 (§14);
+  - DartConnect's '01 average +1.0 for a team whose unclosed match is counted (§11b — set aside,
+    and so missed, before this change);
+  - the tag dropped from award entries, and from Feed cards (check §17);
+  - an award page's note removed (check §17);
+  - the tag turned gold (check §17);
+  - a build older than the copies on disk (check §17).
+  A closed match whose archiving failed passes, with a NOTE, as intended.
+- With no unclosed match (the archive as of 12-16), the new code builds all 1,175 pages
+  byte-identical to main's; only `app.css` gains the `.tag` rule.
+- On the archive through 12-22 plus the four copies: `verify.py` and `check.py` pass, and
+  `build.py` writes 1,178 pages. Jenn's R9 is in the R9 Club, on her page and first in the Feed,
+  each tagged NOT FINAL YET.
+
+**Worth knowing.**
+- `recaps/` is still immutable and holds `C` matches only. `open/` is the one place under
+  `data/seasons/` that a run rewrites or deletes.
+- A match still being played (not yet in `matches.json`) is still set aside by `_live_matches`.
+- A Division 5 player's averages and record now move with an unclosed match too, so a player page
+  says NOT FINAL YET in its points card's caption whenever the season holds one of theirs, hit or
+  not.

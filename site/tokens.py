@@ -303,6 +303,12 @@ a:hover {{ color: var(--white); }}
 .hit-val {{ flex-shrink: 0; font-family: var(--display); font-weight: 400; font-size: 22px;
            color: var(--white); }}
 
+/* NOT FINAL YET (2026-12-24): a hit or Feed card from a match DartConnect has not closed. A muted
+   outline and muted text -- never gold, which on this site means a rare hit, or tonight. */
+.tag {{ display: inline-block; margin-left: 4px; padding: 0 5px; border: 1px solid var(--muted);
+       border-radius: 4px; font-size: 9px; font-weight: 700; letter-spacing: 0.1em;
+       line-height: 15px; color: var(--muted); white-space: nowrap; }}
+
 /* A season's hits past its top three, on a player page. A <details> disclosure, so every hit is
    in the markup and it opens with JavaScript off; the summary is styled like the show-all
    button, and its chevron turns over when open. */

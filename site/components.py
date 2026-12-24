@@ -186,6 +186,17 @@ def tabs(active, up=""):
     return "\n".join(out)
 
 
+NOT_FINAL = "NOT FINAL YET"
+
+
+def not_final(item):
+    """The NOT FINAL YET tag on a hit or a Feed card from a match DartConnect has not closed yet
+    (status 'A', counted from its open/ copy -- fetch.archive_season), or nothing. It sits in the
+    row's line of small print, so the row's own markup -- and check.py's traceability scan of
+    `<div class="hit">` -- is the same either way."""
+    return f' <span class="tag">{NOT_FINAL}</span>' if item.get("provisional") else ""
+
+
 def recap_link(hit, label="view on DartConnect"):
     """Traceability. Every number on the site opens the turn that produced it.
 
