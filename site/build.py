@@ -62,6 +62,40 @@ SECTIONS, SPELLING, PAGE = {}, {}, {}
 RECOMPUTED = (" A finished season is recomputed from DartConnect by this site&rsquo;s rules, so "
               "its points may differ from what the league awarded at the time.")
 
+# NOT FINAL YET (owner, 2026-12-24): a match DartConnect lists as played but has not closed counts
+# at once, from its open/ copy (fetch.archive_season). Its hits and Feed cards carry the tag
+# (components.not_final), and every page whose figures count such a match says so once, in its
+# closing caption -- open_matches says which, not_final_note says how many and what the tag means.
+
+
+def open_matches(season, division=None):
+    """The matches of a season DartConnect has not closed, in one division or all of them."""
+    return [m for m in season["matches"]
+            if m["provisional"] and (division is None or m["division"] == division)]
+
+
+# A page of totals -- a board, a team, a player's All Time -- carries no tag of its own, so its
+# note says where the tagged hits are.
+ON_PLAYER_PAGES = " on each player&rsquo;s page"
+
+
+def not_final_note(count, whose, where=""):
+    """A sentence for a page whose figures count `count` of `whose` ("this season&rsquo;s
+    matches") that DartConnect has not closed, or nothing when there are none. A page that lists
+    the hits or Feed cards themselves leaves `where` out, since its own rows carry the tag; a
+    page of totals says where they are (ON_PLAYER_PAGES). It opens with a space, to follow a
+    caption's last sentence."""
+    if not count:
+        return ""
+    one = count == 1
+    what = (f"{'its' if one else 'their'} hits are" if where
+            else f"what comes from {'it' if one else 'them'} is")
+    return (f" DartConnect hasn&rsquo;t closed {'one' if one else count} of {whose} yet. "
+            f"{'It counts' if one else 'They count'} already: {what} marked "
+            f"{C.NOT_FINAL}{where}, and if DartConnect changes {'it' if one else 'one'} before "
+            "closing it, this site follows.")
+
+
 # What PPL means, said once on every page that shows it, as a team page spells out GP. PPL
 # replaced PPW, points per week, on 2026-11-13 (owner), so it is new to every reader.
 # players.legs_played counts the legs.
@@ -152,10 +186,12 @@ def season_name(season):
 
 
 def season_status(season):
-    """The status bar: the latest week while a season is live, FINAL once DartConnect closes it."""
+    """The status bar: the latest week while a season is live, FINAL once DartConnect closes it --
+    unless a match of it is still open on DartConnect, which no past season has had."""
     if season["active"]:
         return f"WEEK {season['latest_week']} · {events._pretty_date(season['latest_date'])}"
-    return f"{season['label'].upper()} · {season['night'].upper()} · FINAL"
+    final = C.NOT_FINAL if open_matches(season) else "FINAL"
+    return f"{season['label'].upper()} · {season['night'].upper()} · {final}"
 
 
 def plan_sections(seasons):
@@ -267,8 +303,11 @@ def build_season_boards(season, seasons):
 
         ranked = ("This board ranks players against their own division only. " if several
                   else "")
+        unclosed = not_final_note(len(open_matches(season, division)),
+                                  "this division&rsquo;s matches" if several
+                                  else "this season&rsquo;s matches", ON_PLAYER_PAGES)
         body.append(f'  <p class="caption">{ranked}{PPL_NOTE} Tap any player to see the turns '
-                    f'behind the number.{recomputed}</p>\n')
+                    f'behind the number.{recomputed}{unclosed}</p>\n')
 
         page = C.page(f"PSDL All Star — {division}{named}", "".join(body), "all-stars")
         write(board_href(season, division), page)
@@ -297,10 +336,12 @@ def build_season_boards(season, seasons):
                 f'board {when}.</p>\n')
     if len(everyone) > PREVIEW_ROWS:
         body.append(show_all_button(f"SHOW ALL {len(everyone)} PLAYERS"))
+    unclosed = not_final_note(len(open_matches(season)), "this season&rsquo;s matches",
+                              ON_PLAYER_PAGES)
     body.append('  <p class="caption">Every division on one board, highest points first. '
                 'A league rank says as much about a player&rsquo;s division as about the player '
                 f'&mdash; pick a division above to compare like with like. {PPL_NOTE} Tap any '
-                f'player to see the turns behind the number.{recomputed}</p>\n')
+                f'player to see the turns behind the number.{recomputed}{unclosed}</p>\n')
     write(board_href(season), C.page(f"PSDL All Star — All divisions{named}", "".join(body),
                                      "all-stars"))
 
@@ -330,12 +371,14 @@ def build_all_time(seasons, career):
                 'All Time list.</p>\n')
     if len(career) > PREVIEW_ROWS:
         body.append(show_all_button(f"SHOW ALL {len(career)} PLAYERS"))
+    unclosed = not_final_note(sum(len(open_matches(s)) for s in seasons), "the matches here",
+                              ON_PLAYER_PAGES)
     body.append(f'  <p class="caption">Every season since {esc(since)}, Monday and Tuesday nights '
                 'together, highest points first. A player&rsquo;s points from both nights count '
                 'together, under the name DartConnect has for them. A rank here says as much about '
                 'a player&rsquo;s division as about the player &mdash; pick a season above to '
                 f'compare a division like with like.{RECOMPUTED} {PPL_NOTE} Tap any player to see '
-                'the turns behind the number.</p>\n')
+                f'the turns behind the number.{unclosed}</p>\n')
     write(board_href(None), C.page("PSDL All Star — All Time", "".join(body), "all-stars"))
 
 
@@ -520,7 +563,11 @@ def season_page(who, name, view, views):
     else:
         ranked = (f"No all star hits {'yet ' if season['active'] else ''}this season, so not on "
                   f"the {esc(division)} board.")
-    body.append(points_card(row, f"{ranked} {PPL_NOTE}"))
+    # A match DartConnect hasn't closed counts in every figure above and below, so the note sits
+    # in the points card's caption, ahead of the hits it explains.
+    unclosed = not_final_note(len(season["open_by_player"].get(spelt, ())),
+                              "this player&rsquo;s matches")
+    body.append(points_card(row, f"{ranked} {PPL_NOTE}{unclosed}"))
     if hits:
         body.append(hit_list(hits))
     return C.page(f"PSDL All Star — {name}, {season['label']} {season['night']}", "".join(body),
@@ -547,8 +594,11 @@ def all_time_page(who, name, views, total):
     body.append(darts_card("THE DARTS &middot; ALL LEGS, ALL TIME", players.form_figures(sums)))
     body.append(record_card(players.record(sums)))
     body.append(points_card(total, PPL_NOTE))
+    unclosed = not_final_note(sum(len(s["open_by_player"].get(spelt, ()))
+                                  for s, spelt, *_rest in views),
+                              "this player&rsquo;s matches", " on the season&rsquo;s page")
     body.append('  <p class="caption">Pick a season above for its hits, each one linked to its '
-                'turn on DartConnect.</p>\n')
+                f'turn on DartConnect.{unclosed}</p>\n')
     return C.page(f"PSDL All Star — {name}, All Time", "".join(body), "all-stars",
                   depth=up.count("../"))
 
@@ -626,7 +676,7 @@ def hit_list(hits):
     <span class="hit-main">
       <b>{esc(detail)}</b>
       <small>{esc(h['game'])} &middot; {esc(events._pretty_date(h['date']))} &middot;
-      {C.recap_link(h)}</small>
+      {C.recap_link(h)}{C.not_final(h)}</small>
     </span>
     <span class="hit-val num">{h['points']}</span>
   </div>
@@ -767,6 +817,14 @@ def build_teams(season, table, form):
     for player, team in team_of.items():
         roster[team].append(player)
 
+    # Each team's matches DartConnect has not closed, by DartConnect's team id (data rule 7).
+    unclosed = collections.Counter()
+    open_ids = {m["id"] for m in open_matches(season)}
+    for _division, _date, m in events.fetch.iter_matches(season["schedule"]):
+        if m["dc_match_id"] in open_ids:
+            for side in (m.get("left") or {}, m.get("right") or {}):
+                unclosed[side.get("id")] += 1
+
     for c in season["standings"]["competitors"]:
         team = players.clean_team(c["team_name"])
         names = roster.get(team, [])
@@ -776,7 +834,7 @@ def build_teams(season, table, form):
         played = {p: len(season["nights_by_player"].get(p, ())) for p in names}
         write(team_href(team, season), team_page(team, c["division"], rows, zero, form, played,
                                                  season["season_nights"].get(c["division"]),
-                                                 season))
+                                                 season, unclosed[c["id"]]))
 
 
 def roster_stats(nights, form):
@@ -809,11 +867,12 @@ def eligible_mark(nights, need):
             f'<span class="vh">, playoff eligible</span></span>')
 
 
-def team_page(team, division, rows, zero, form, played, season_nights, season):
+def team_page(team, division, rows, zero, form, played, season_nights, season, unclosed=0):
     """`played` maps each player on the roster to league nights played; `season_nights` is how
     many nights each team in the division plays this season, or None if nobody has said;
     `season` is the night's current season -- its standings are the back link, and each name
-    with player pages opens that season's page."""
+    with player pages opens that season's page. `unclosed` counts the team's matches DartConnect
+    has not closed, which its figures already include."""
     key = season["key"]
     need = players.playoff_minimum(season_nights) if season_nights else None
     total = sum(r["points"] for r in rows)
@@ -866,7 +925,9 @@ def team_page(team, division, rows, zero, form, played, season_nights, season):
                     f'played &mdash; one game in a night counts.{eligible} &rsquo;01 and CRK '
                     'average every leg &mdash; singles, doubles and triples &mdash; from each '
                     'player&rsquo;s own turns, as the team averages on Standings do. Tap a name '
-                    'for the turns behind the total.</p>\n')
+                    'for the turns behind the total.'
+                    f'{not_final_note(unclosed, "this team&rsquo;s matches", ON_PLAYER_PAGES)}'
+                    '</p>\n')
     else:
         body.append('  <p class="caption">Nobody has thrown for this team yet.</p>\n')
     return C.page(f"PSDL All Star — {team}", "".join(body), "standings", depth=1)
@@ -963,7 +1024,7 @@ def award_hit(h, up="", lead="", extra=False):
       <a href="{player_href(h['player'], h.get('season'), up)}"><b class="name">{esc(h['player'])}</b></a>
       <small class="name">{esc(h.get('team', ''))} &middot; {esc(h.get('division', ''))}</small>
       <small>{esc(h['game'])} &middot; {esc(events._pretty_date(h['date']))} &middot;
-      {C.recap_link(h)}</small>
+      {C.recap_link(h)}{C.not_final(h)}</small>
     </span>
     <span class="hit-val num">{h['turn_value']}</span>
   </div>
@@ -1042,9 +1103,10 @@ def build_league_awards(season, leagues):
 
     # The division leaders' rows carry a PPL, so the page says what it is.
     ppl = f" {PPL_NOTE}" if shows_ppl else ""
+    unclosed = not_final_note(len(open_matches(season)), "this season&rsquo;s matches")
     body.append('  <p class="caption">Every number traces back to DartConnect &mdash; tap a '
                 'name for the player&rsquo;s turns, or a set and game to open the match '
-                f'recap.{ppl}</p>\n')
+                f'recap.{ppl}{unclosed}</p>\n')
     named = "" if season["primary"] else f", {season['night']}"
     write(awards_href(season),
           C.page(f"PSDL All Star — Awards{named}", "".join(body), "awards"))
@@ -1113,6 +1175,9 @@ def award_page(award, entries, leaders, season, leagues):
             if len(entries) > PREVIEW_ROWS:
                 body.append(show_all_button(f"SHOW ALL {len(entries)}"))
 
+    unclosed = not_final_note(len(open_matches(season)), "this season&rsquo;s matches")
+    if unclosed:
+        body.append(f'  <p class="caption">{unclosed.strip()}</p>\n')
     named = "" if season["primary"] else f", {season['night']}"
     return C.page(f"PSDL All Star — {award['title']}{named}", "".join(body), "awards", depth=1)
 
@@ -1137,7 +1202,7 @@ def feed_card(evt):
     <span class="feed-body">
       <b>{esc(evt['headline'])}</b>
       <span>{esc(evt['body'])}</span>
-      <small>{div_label}</small>
+      <small>{div_label}{C.not_final(evt)}</small>
     </span>
   </a>
 """
@@ -1177,9 +1242,11 @@ def build_feed(leagues):
                             f'<p>{week_label}</p></span></div>\n')
             body.append(feed_card(evt))
 
+    unclosed = not_final_note(sum(len(open_matches(s)) for s in leagues),
+                              "this season&rsquo;s matches")
     body.append('  <p class="caption">Every event is computed from DartConnect data. '
                 'Achievement cards link to the turn behind them; leader changes link '
-                'to the leaderboard.</p>\n')
+                f'to the leaderboard.{unclosed}</p>\n')
     write("feed.html", C.page("PSDL All Star — Feed", "".join(body), "feed"))
 
 

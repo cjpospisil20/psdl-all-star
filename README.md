@@ -82,7 +82,8 @@ python3 scraper/standings.py --division "Division 1" --csv /tmp/div1.csv
 
 Each run, in order:
 
-1. `fetch.py` — archives any new match recaps.
+1. `fetch.py` — archives any new match recaps, and refreshes its copy of each match
+   DartConnect lists as played but has not closed yet (see below).
 2. **Commits the new archive files back to this repository.** This happens *before*
    verification, on purpose: see below.
 3. `verify.py` — **if this fails, the run fails and nothing is deployed.**
@@ -138,6 +139,12 @@ That is also why the automation commits the archive *before* running verificatio
 failed check should block publishing, not throw away data that may be unfetchable later.
 Committing is not publishing; the deploy is still gated on `verify.py` passing.
 
+A match goes into the archive only once DartConnect has *closed* it (status `C`). A match it
+lists as played but has not closed (`A`) can stay that way for weeks — Division 5's often do —
+and can still change before it closes. So it is kept in `data/seasons/<id>/open/` instead: a
+working copy, fetched again on every run and deleted once the match is archived. The site counts
+it straight away and tags everything from it NOT FINAL YET.
+
 `public/` is generated and is **not** committed — `build.py` deletes and recreates the
 whole directory on every run.
 
@@ -190,11 +197,14 @@ data/
   seasons.json   Every season of both leagues: id, league, night, label, start date.
   seasons/<id>/  One directory per DartConnect season, e.g. 25174 = Tuesday's Fall 2026:
     recaps/*.json  The permanent archive, one file per match. Committed.
+    open/*.json    A match played but not closed on DartConnect yet: refetched every
+                 run, shown NOT FINAL YET, deleted once the match is archived. Committed.
     matches.json   Matches that have started (DartConnect lists nothing else here).
     standings.json League standings.
     fixtures.json  Every match not yet complete, from DartConnect's lineups feed.
                  The last three are refreshed each run while DartConnect calls the season
-                 active, once more when it stops, and never again after that.
+                 active, once more when it stops, and after that only while a match of it
+                 is still not closed.
 design/          The six mockups and the logo assets.
 docs/            The original design brief and the PSDL rulebook.
 public/          Generated output. Not committed.

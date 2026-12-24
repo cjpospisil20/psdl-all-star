@@ -18,10 +18,15 @@ fixtures.json}, with data/seasons.json listing every season and its league. Reca
 first fetch and never re-fetched. DartConnect owes us nothing and could change or withdraw access
 at any time; once a match is archived, it is ours.
 
+A recap is archived only once DartConnect has closed its match (status 'C'). A match it lists as
+played but has not closed (status 'A') can sit open for weeks, and can still change before it
+closes, so it is kept in data/seasons/<id>/open/ instead: refetched every run, counted by the site
+as NOT FINAL YET, and dropped once the match is archived (archive_season, 2026-12-24).
+
 DartConnect's API IGNORES THE LEAGUE in its URLs: /api/league/ParkSDL/matches/25432 returns the
 Monday league's season 25432 just the same. So a season id is only ever requested under the league
 whose own page listed it, and what comes back is checked against that league before it is written
-(_check_standings, _check_schedule, the league_id check in fetch_recap, fetch_fixtures).
+(_check_standings, _check_schedule, the league_id check in _download_recap, fetch_fixtures).
 """
 import json, re, html, time, urllib.request, pathlib
 
@@ -223,25 +228,104 @@ def recap_path(season_id, dc_match_id):
     return season_dir(season_id) / "recaps" / f"{dc_match_id}.json"
 
 
-def fetch_recap(season, dc_match_id):
-    """Return the recap props dict, fetching and archiving it if not already on disk.
+def open_path(season_id, dc_match_id):
+    """A match DartConnect lists as played but has not closed: a working copy, not the archive.
+    See archive_season."""
+    return season_dir(season_id) / "open" / f"{dc_match_id}.json"
 
-    A recap names its own league (matchInfo.league_id); one from another league is refused rather
-    than archived, because an archived recap can never be taken back.
-    """
-    path = recap_path(season["id"], dc_match_id)
-    if path.exists():
-        return json.loads(path.read_text(encoding="utf-8"))
+
+def _download_recap(season, dc_match_id):
+    """A recap's props from DartConnect. A recap names its own league (matchInfo.league_id); one
+    from another league is refused, because the API ignores the league in its URLs."""
     page = _request(f"https://recap.dartconnect.com/games/{dc_match_id}")
     props = _inertia_props(page, f"recap {dc_match_id}")
     league = (props.get("matchInfo") or {}).get("league_id")
     if league != season["league"]:
         raise RuntimeError(f"recap {dc_match_id} belongs to league {league!r}, "
                            f"not {season['league']}")
+    return props
+
+
+def fetch_recap(season, dc_match_id):
+    """Return the recap props dict, fetching and archiving it if not already on disk.
+
+    Only for a match DartConnect has closed: an archived recap can never be taken back.
+    """
+    path = recap_path(season["id"], dc_match_id)
+    if path.exists():
+        return json.loads(path.read_text(encoding="utf-8"))
+    props = _download_recap(season, dc_match_id)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(props), encoding="utf-8")
     time.sleep(DELAY_SEC)
     return props
+
+
+def fetch_open(season, dc_match_id):
+    """Fetch a played match DartConnect has not closed into open/, replacing the copy there.
+
+    Written only when it differs, so a run that finds no change leaves the file byte-identical:
+    DartConnect serves the same recap the same way twice (checked 2026-12-24).
+    """
+    props = _download_recap(season, dc_match_id)
+    path = open_path(season["id"], dc_match_id)
+    text = json.dumps(props)
+    if not path.exists() or path.read_text(encoding="utf-8") != text:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+    time.sleep(DELAY_SEC)
+    return props
+
+
+def archive_season(season, schedule, refresh):
+    """Bring one season's recaps up to date with its schedule. Returns what happened, as lists of
+    labels: {"fetched", "opened", "dropped", "skipped", "errors"}.
+
+    - A match DartConnect has closed (status 'C') is archived in recaps/, once and for good.
+    - A match it lists as played but has not closed (status 'A') is fetched into open/ on every
+      run that refreshed the schedule. The site counts it now, marked NOT FINAL YET. Division 5's
+      matches have sat at 'A' for up to three weeks, and four of the first 18 gained points
+      before DartConnect closed them, so a copy taken once could go stale.
+    - An open copy goes once its match is archived, or once DartConnect no longer lists the match
+      as played or closed. A closed match whose archiving failed keeps its copy until the next run.
+    - Any other status is skipped and reported: its meaning is unknown.
+
+    `refresh` says whether this run refetched the schedule. If it did not, the statuses are as old
+    as the file, so the open copies already on disk are left as they are.
+    """
+    report = {key: [] for key in ("fetched", "opened", "dropped", "skipped", "errors")}
+    listed = {}
+    for division, date, m in iter_matches(schedule):
+        mid, status = m["dc_match_id"], m.get("status")
+        listed[mid] = status
+        if recap_path(season["id"], mid).exists():
+            continue
+        label = _match_label(division, date, m)
+        try:
+            if status == "C":
+                fetch_recap(season, mid)
+                report["fetched"].append(label)
+                print(f"  fetched {label}")
+            elif status == "A":
+                if refresh or not open_path(season["id"], mid).exists():
+                    fetch_open(season, mid)
+                    report["opened"].append(label)
+                    print(f"  open    {label}")
+            else:
+                report["skipped"].append(f"  {label} (status={status!r})")
+        except Exception as exc:
+            report["errors"].append(f"  {division} {date} {mid}: {exc}")
+            print(f"  FAILED {division} {date} {mid}: {exc}")
+    if refresh:
+        for path in sorted((season_dir(season["id"]) / "open").glob("*.json")):
+            mid = path.stem
+            if recap_path(season["id"], mid).exists():
+                path.unlink()                           # archived: the copy has done its job
+            elif listed.get(mid) not in ("A", "C"):
+                path.unlink()
+                why = (f"status {listed[mid]!r}" if mid in listed else "no longer listed")
+                report["dropped"].append(f"  {season['label']} · {season['night']}: {mid} ({why})")
+    return report
 
 
 FIXTURE_FIELDS = ("id", "division", "sched_date", "sched_time", "round_seq", "is_bye",
@@ -299,6 +383,19 @@ def teams(standings):
     return {c["id"]: (c["team_name"], c["division"]) for c in standings["competitors"]}
 
 
+def unclosed_on_disk(season):
+    """Whether the season's schedule on disk lists a match as played but not closed (status 'A')
+    that is not archived. Such a season is refreshed on every run, active or not, until DartConnect
+    closes the match -- otherwise a season that went inactive first would keep the match open, and
+    NOT FINAL YET, for good."""
+    path = season_dir(season["id"]) / "matches.json"
+    if not path.exists():
+        return False
+    schedule = json.loads(path.read_text(encoding="utf-8"))
+    return any(m.get("status") == "A" and not recap_path(season["id"], m["dc_match_id"]).exists()
+               for _division, _date, m in iter_matches(schedule))
+
+
 def _match_label(division, date, m):
     return (f"{division} {date} {(m.get('left') or {}).get('team_name')} v "
             f"{(m.get('right') or {}).get('team_name')}")
@@ -310,13 +407,14 @@ if __name__ == "__main__":
         # Annotated on the Actions run. The registry keeps what it knew, so the run goes on.
         print(f"::warning::could not read the season list for {message}")
     # A season is refetched while DartConnect calls it active, and once more on the run it stops
-    # being active, so its last night's results and final standings are kept.
+    # being active, so its last night's results and final standings are kept -- and after that for
+    # as long as it has a match DartConnect has not closed (unclosed_on_disk).
     was_active = {sid for sid, entry in before.items() if entry.get("active")}
 
-    new, errors, skipped, standings_of = 0, [], [], {}
+    new, errors, skipped, opened, dropped, standings_of = 0, [], [], [], [], {}
     for season in seasons:
         name = f"{season['label']} · {season['night']} (season {season['id']})"
-        refresh = season["active"] or season["id"] in was_active
+        refresh = season["active"] or season["id"] in was_active or unclosed_on_disk(season)
         try:
             standings = fetch_standings(season, refresh)
             schedule = fetch_schedule(season, standings, refresh)
@@ -327,23 +425,23 @@ if __name__ == "__main__":
         standings_of[season["id"]] = standings
         played = list(iter_matches(schedule))
         print(f"{name}: {len(played)} matches with results; {len(teams(standings))} competing teams")
-        for division, date, m in played:
-            mid = m["dc_match_id"]
-            if recap_path(season["id"], mid).exists():
-                continue
-            status = m.get("status")
-            if status != "C":
-                skipped.append(f"  {_match_label(division, date, m)} (status={status!r})")
-                continue
-            try:
-                fetch_recap(season, mid)
-                new += 1
-                print(f"  fetched {_match_label(division, date, m)}")
-            except Exception as exc:
-                errors.append(f"  {division} {date} {mid}: {exc}")
-                print(f"  FAILED {division} {date} {mid}: {exc}")
+        report = archive_season(season, schedule, refresh)
+        new += len(report["fetched"])
+        errors += report["errors"]
+        skipped += report["skipped"]
+        opened += report["opened"]
+        dropped += report["dropped"]
+    if opened:
+        print(f"\ncounted {len(opened)} match(es) DartConnect has not closed (status 'A'), "
+              f"refetched into open/ and marked NOT FINAL YET on the site:")
+        for line in opened:
+            print(f"  {line}")
+    if dropped:
+        print(f"\ndropped {len(dropped)} open match(es) DartConnect no longer lists as played:")
+        for line in dropped:
+            print(line)
     if skipped:
-        print(f"\nskipped {len(skipped)} match(es) with non-complete status:")
+        print(f"\nskipped {len(skipped)} match(es) with an unknown status:")
         for line in skipped:
             print(line)
     if errors:
@@ -366,4 +464,6 @@ if __name__ == "__main__":
             print(f"::warning::fixtures refresh failed for season {season['id']}, keeping the "
                   f"previous fixtures.json: {exc}")
     archived = len(list(SEASONS.glob("*/recaps/*.json")))
-    print(f"\ndone — {new} newly fetched, {archived} archived total across {len(seasons)} seasons")
+    still_open = len(list(SEASONS.glob("*/open/*.json")))
+    print(f"\ndone — {new} newly fetched, {archived} archived total across {len(seasons)} "
+          f"seasons, {still_open} open (not closed by DartConnect yet)")

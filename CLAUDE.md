@@ -37,19 +37,20 @@ site/      presentation layer — design tokens, shared fragments, the page buil
 public/    GENERATED. Never hand-edit; every build deletes and recreates it.
 design/    the mockups and the two logo assets
 data/      the archive: data/seasons/<id>/ per DartConnect season (recaps/, matches.json,
-           standings.json, fixtures.json), and data/seasons.json listing every season of both leagues
+           standings.json, fixtures.json, and open/ while a match is played but not closed), and
+           data/seasons.json listing every season of both leagues
 docs/      rulebook, design brief, exports
 ```
 
 | File | Role |
 |---|---|
-| `scraper/fetch.py` | **The only module that touches the network.** Both leagues (`LEAGUES`: Tuesday `ParkSDL`, Monday `ParkSlopeDLM`). Discovers each league's seasons into `data/seasons.json`; archives each recap to `data/seasons/<id>/recaps/` on first fetch; refreshes a season's `matches.json`, `standings.json` and `fixtures.json` while it is active. |
+| `scraper/fetch.py` | **The only module that touches the network.** Both leagues (`LEAGUES`: Tuesday `ParkSDL`, Monday `ParkSlopeDLM`). Discovers each league's seasons into `data/seasons.json`; archives each recap to `data/seasons/<id>/recaps/` on first fetch once DartConnect has closed its match (status `C`), and keeps a match it lists as played but not closed (`A`) in `open/`, refetched every run (`archive_season`); refreshes a season's `matches.json`, `standings.json` and `fixtures.json` while it is active. |
 | `scraper/allstar.py` | Rules engine — Rulebook Section F applied to turn data. Emits individual hits. |
 | `scraper/players.py` | Player → team; form stats and the W–L record by format, recomputed from turns over every leg, each turn credited to its thrower (`turns_thrown` → `form_sums` per season, added up across seasons by `combine` for a player's All Time; `form_figures`, `record`); the per-division ranked table with PPL — points per leg played, legs from `legs_played` — the All Time table (`career_table`), who a name is across seasons (`identity`), nights played (GP) and playoff eligibility (`SEASON_NIGHTS`, `playoff_minimum`). |
 | `scraper/awards.py` | Season-end award data — 171+ Club, Big Fish, R9 Club, C5+, largest checkout/check-in, division leaders. Pure functions over hits; build.py passes one night's hits (awards are per night, owner 2026-11-12). |
-| `scraper/events.py` | `load_season(id)` — assembles one season from the archive (no id: the Tuesday league's current season); `load_all()` (merges eligible stages), `season_order()`, `base_label()`, `merge_stages()`, `registry()`, `current_id(league)`. The single entry point `site/` uses. |
+| `scraper/events.py` | `load_season(id)` — assembles one season from the archive, `open/` copies included, every hit and match from one marked `provisional` (no id: the Tuesday league's current season); `load_all()` (merges eligible stages), `season_order()`, `base_label()`, `merge_stages()`, `registry()`, `current_id(league)`. The single entry point `site/` uses. |
 | `scraper/fixtures.py` | Match nights still to come, from a season's `fixtures.json` — the Schedule tab. Also New York time (`eastern_offset`, `league_today`). Pure, offline. |
-| `scraper/feed.py` | News feed events for both nights' current seasons, night by night; check-in and checkout records per night (matching Awards). Also `standings_by_night(season)` — cumulative standings from each side's own `points` field, used by verify. |
+| `scraper/feed.py` | News feed events for both nights' current seasons, night by night; check-in and checkout records per night (matching Awards). A match counts once it is played (`PLAYED`: `A` or `C`), as in DartConnect's standings; a card that would read differently without the unclosed ones is NOT FINAL YET. Also `standings_by_night(season)` — cumulative standings from each side's own `points` field, used by verify. |
 | `scraper/verify.py` | Assertion suite. Run before publishing. |
 | `scraper/standings.py` | Terminal view of the same data the site renders. Debugging aid. |
 | `site/tokens.py` | The palette and type from DESIGN-SPEC, in one place, emitted as `public/app.css`. The stylesheet is the phone layout, then a "wider screens" section of `@media (min-width)` rules (breakpoints `WIDE` 768 and `DESKTOP` 1024, column `MAIN` 880). |
@@ -104,6 +105,11 @@ open public/index.html
    phone ever sees one. The markup is the same on every screen — never emit a desktop-only copy
    of anything. The tab bar stays the last thing in `.app`; from 768px the grid lifts it into the
    header's row. `check.py` section 16 enforces all of this.
+10. **A result DartConnect hasn't closed is shown, and marked** (owner, 2026-12-24). Each hit,
+    award entry and Feed card from such a match carries a NOT FINAL YET tag in its small print
+    (`components.not_final`, `.tag`): a muted outline, **never gold** — gold fill means a rare hit.
+    Every page whose figures count one says so once, in its caption (`build.not_final_note`).
+    `check.py` section 17 holds the tag to exactly the matches in `open/`.
 
 ## Non-negotiables — data
 
@@ -111,6 +117,11 @@ open public/index.html
    must stay offline and reproducible — you can run a build a hundred times and nothing changes.
 2. **The archive is immutable.** A recap is fetched once and never re-fetched or hand-edited.
    DartConnect owes us nothing and could change or withdraw access; once archived, the season is ours.
+   The archive is `recaps/`, and a match enters it only once DartConnect has closed it (status `C`).
+   A match it lists as played but has not closed (`A`) can sit open for weeks and still change, so
+   it lives in `open/` instead: a working copy, refetched every run, deleted once the match is
+   archived, and never moved into `recaps/` by hand. The site counts it at once, and everything
+   from it says NOT FINAL YET (owner, 2026-12-24; `fetch.archive_season`).
 3. **Hits are the unit of truth.** `allstar.score_match()` emits individual hits; totals come from
    `allstar.aggregate()`. Never accumulate a total alongside the hits — a displayed total must not be
    able to drift from the hits shown beneath it.
@@ -252,6 +263,12 @@ hardening) and 3 (season-scoped archive) are complete.
 `fetch.py` carries on past a recap it cannot fetch or parse and reports it at the end (ROADMAP
 Step 2); the next run picks it up. The 2026-11-12 backfill showed why: DartConnect's recap server
 timed out on 7 of 384 requests, and a second run fetched all 7 in seconds.
+
+A match DartConnect lists as played but has not closed (status `A`) **counts from the morning
+after, marked NOT FINAL YET** (2026-12-24). Before that it counted only once DartConnect closed it,
+which for Division 5 has taken up to three weeks: Jenn Renoe's 12-22 R9 was missing from Awards for
+exactly that reason. Its copy in `open/` is refetched every run, so a correction DartConnect makes
+before closing reaches the site, and verify §15 checks that `open/` holds exactly those matches.
 
 One design placeholder is still open and genuinely needs the league: **how many players per division
 make All Star** (`ALL_STAR_CUT`). Team rosters and MPR, both previously listed as blockers, were

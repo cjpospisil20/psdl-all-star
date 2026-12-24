@@ -8,6 +8,12 @@
 #                        change its format or withdraw access at any time; once
 #                        a match is archived it is ours, and every number the
 #                        site publishes is rebuilt from these files.
+#   data/seasons/<id>/open/*.json
+#                        A working copy of each match DartConnect lists as
+#                        played but has not closed: refetched every run, shown
+#                        NOT FINAL YET, deleted once the match is archived in
+#                        recaps/. Commit them, so a build from the repo matches
+#                        the site.
 #   data/seasons/<id>/{matches,standings,fixtures}.json
 #                        A season's schedule, standings and fixtures, refreshed
 #                        while it is active. Commit them.

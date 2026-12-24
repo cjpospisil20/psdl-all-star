@@ -3,7 +3,7 @@
 > **Living document.** Update this at the end of any working session. It is the handoff file for
 > future agent sessions — read it first, before exploring the code.
 
-**Last updated:** 2026-11-16
+**Last updated:** 2026-12-24
 **Owner:** cjpospisil20@gmail.com
 **Status:** Live at <https://psdartleague.com/>, rebuilt by GitHub Actions the morning after each
 match night — 1,169 static pages from 519 archived matches across six seasons of both nights (Monday
@@ -95,13 +95,17 @@ This discovery removed what had been the single largest piece of remaining build
 - **A bye is a row with one side null** (`is_bye: true`, the other side's `id`/`team_name` null). So
   every past Division 1 bye lingers in the lineups feed with status `P` forever.
 - **Status `A` lingers after a match ends.** `P` pending → `A` started → `C` complete, but a finished
-  match stays `A` until it is finalised (three from 11-10 were still `A` the next afternoon, and one
-  of them for three weeks). `A` alone is not "live". DartConnect's real live list is
-  `POST .../matches/live/{season}` (empty off match night); unused.
-  **DartConnect's standings already count an `A` match** — its `league_points`, `matches`, legs and
-  team averages — though `fetch.py` will not archive it and the Feed's standings leave it out until
-  it is `C`. `verify.py` §14 takes open matches back out of DartConnect's numbers before comparing
-  (2026-11-18), and §11b sets their teams aside from the team averages (2026-12-02).
+  match stays `A` until it is finalised. In Fall 2026 that was 22 of Tuesday's 222 matches, 19 of
+  them in Division 5, for 0.6 to 21 days; Monday has had none. `A` alone is not "live".
+  DartConnect's real live list is `POST .../matches/live/{season}` (empty off match night); unused.
+  **DartConnect's standings count an `A` match** — its `league_points`, `matches`, legs and team
+  averages — **and since 2026-12-24 so does the site.** `fetch.archive_season` keeps each `A` match
+  in `data/seasons/<id>/open/`, refetched on every run, and archives it in `recaps/` only once it is
+  `C`, deleting the copy. Everything from a copy is `provisional` and shows NOT FINAL YET. A copy is
+  not the last word: 4 of Fall 2026's first 18 `A` matches gained points before they closed. Nor
+  can a match's game count prove it complete, since Division 5's matches run to 17 or 19 games.
+  The Feed and verify §11b and §14 count `A` and `C` alike (`feed.PLAYED`), exactly as DartConnect
+  does, so no open match is taken out or set aside any more.
 - **A match still being played is in DartConnect's standings but not in `matches.json`.** The lineups
   feed (`fixtures.json`) has it at `A` with a `dc_match_id`. `matches.json` lists a match only once it
   is finished. The standings count it part-way: a match played, and the points and legs so far. The
@@ -1446,3 +1450,85 @@ archived but not published:
 - All six Division 5 teams have an open match at the moment, so §11b checks 23 of Tuesday's 31 teams.
 
 **Verified.** `verify.py`, `build.py` (1,171 pages) and `check.py` pass on the archive through 12-01.
+
+### 2026-12-24 — A match DartConnect hasn't closed now counts at once, marked NOT FINAL YET
+
+**What happened.** Jenn Renoe threw an R9 (T15, T16, T17) on 12-22, in Division 5's Bullseye Babes
+Triple Threat v Bullseye Babes Double Trouble, and Awards didn't have it. DartConnect still listed
+that match at `A`, played but not closed, and `fetch.py` archived `C` matches only. Three more
+Division 5 matches were in the same state, two of them from 12-15: 31 all star hits in all.
+
+**How often.** Every committed snapshot of Fall 2026 Tuesday's `matches.json`, walked in order:
+- 22 of 222 matches sat at `A` at some point, 19 of them in Division 5, for 0.6 to 21 days. Monday
+  has had none.
+- 167 hits in 18 of those matches reached the site late, on the first run after DartConnect closed
+  each one.
+- In 4 of the 18, the points changed between `A` and `C`, so an `A` recap can be incomplete. Nor
+  can a game count prove a match complete: Division 5's matches end at 17 or 19 games.
+
+**Change (the owner chose "count it once it's played").**
+- `fetch.archive_season`: a `C` match is archived in `recaps/`, as before. An `A` match is fetched
+  into `open/<dc_match_id>.json` on every run that refreshes its season's schedule, and written only
+  when it differs (DartConnect served the same recap byte for byte twice). A copy goes once its match
+  is archived, or once DartConnect stops listing it as `A` or `C`. A `C` match whose archiving fails
+  keeps its copy until the next run. A season with an `A` match on disk is refreshed on every run,
+  active or not (`unclosed_on_disk`), so a season DartConnect switches off before closing its last
+  matches still closes them.
+- `events.load_season` counts an open copy like a recap and stamps every hit and match from it
+  `provisional`; `open_by_player` names each player's unclosed matches.
+- The Feed counts `A` and `C` (`feed.PLAYED`), as DartConnect's standings do. A card is NOT FINAL
+  YET when a pass over closed matches only would not produce it word for word.
+- The pages: a NOT FINAL YET tag in the small print of every hit, award entry and Feed card from
+  such a match — a muted outline, never gold — and one sentence at the end of the caption of every
+  page whose figures count one. A board or team page shows totals, so its sentence says the tags are
+  on each player's page. A past season with an unclosed match says NOT FINAL YET where it would say
+  FINAL.
+- `verify.py`: §11b and §14 hold the Division 5 teams to DartConnect's figures again, exactly, with
+  nothing taken out or set aside, because they now count the same matches DartConnect does.
+  `_open_matches` became `_other_status` (any status but `A` and `C`); `_not_loaded` sets aside a
+  team whose played match has no recap or copy on disk yet. New §15: `open/` holds exactly the
+  unclosed matches, nothing is both open and archived, and exactly the hits and matches from open
+  copies are provisional.
+- `check.py` §17 (new): of all the hit rows on the site, exactly those whose recap is an open copy
+  carry the tag; so does every Feed card about such a turn; every page with a tag explains it; the
+  tag is a muted outline.
+- The workflow's run summary counts the open copies; `git add data` already commits them, along
+  with their rewrites and deletions.
+
+**Tested.**
+- `fetch.archive_season` and `unclosed_on_disk` against a fake DartConnect, in a temporary archive
+  (29 checks, all pass):
+  - a new `A` match is copied, not archived;
+  - a refreshing run refetches and follows changes, and an unchanged recap leaves the file alone;
+  - a run that didn't refresh leaves copies alone;
+  - `A` → `C` archives and drops the copy;
+  - a failed archive keeps the copy until the next run;
+  - a failed refetch keeps the last copy;
+  - a vanished or unknown-status match's copy is dropped and reported;
+  - the other league's recap is refused;
+  - an unclosed match on disk keeps its season refreshing.
+- Deliberate breakages, each caught by the check meant for it:
+  - an open copy of an archived match (§15);
+  - an open copy of an unlisted match (§15);
+  - provisional flags dropped (§15);
+  - an open match's points +1 (§14);
+  - DartConnect's '01 average +1.0 for a team whose unclosed match is counted (§11b — set aside,
+    and so missed, before this change);
+  - the tag dropped from award entries, and from Feed cards (check §17);
+  - an award page's note removed (check §17);
+  - the tag turned gold (check §17);
+  - a build older than the copies on disk (check §17).
+  A closed match whose archiving failed passes, with a NOTE, as intended.
+- With no unclosed match (the archive as of 12-16), the new code builds all 1,175 pages
+  byte-identical to main's; only `app.css` gains the `.tag` rule.
+- On the archive through 12-22 plus the four copies: `verify.py` and `check.py` pass, and
+  `build.py` writes 1,178 pages. Jenn's R9 is in the R9 Club, on her page and first in the Feed,
+  each tagged NOT FINAL YET.
+
+**Worth knowing.**
+- `recaps/` is still immutable and holds `C` matches only. `open/` is the one place under
+  `data/seasons/` that a run rewrites or deletes.
+- A match still being played (not yet in `matches.json`) is still set aside by `_live_matches`.
+- A Division 5 player's averages and record now move with an unclosed match too, so a player page
+  says NOT FINAL YET in its points card's caption whenever the season holds one of theirs, hit or
+  not.

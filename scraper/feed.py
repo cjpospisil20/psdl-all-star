@@ -16,12 +16,20 @@ played. Each side's own `points` field (`left.points`, `right.points`) is the so
 NOT `home_league_points` / `away_league_points`, which belong to the recorded home side and that
 is `left` only about half the time.
 
+A match counts once DartConnect lists it as played (status 'A' or 'C'), as DartConnect's own
+standings count it (2026-12-24). One it has not closed yet ('A') is provisional, so every card that
+would read differently without such matches is marked NOT FINAL YET (`provisional`).
+
 The single public entry point is generate_events(seasons).
 """
 import collections, datetime, pathlib, re, sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import allstar, awards, fetch, players
+
+# What DartConnect's matches feed says of a match that has been played: 'C', closed, and 'A',
+# played but not closed yet. Its standings count both, and so do the Feed's.
+PLAYED = ("A", "C")
 
 
 def generate_events(seasons, board_href=None, standings_href=None, award_href=None):
@@ -41,11 +49,27 @@ def generate_events(seasons, board_href=None, standings_href=None, award_href=No
     for season in seasons:
         all_events.extend(_season_events(season, board_href, standings_href, award_href))
 
+    # A card is NOT FINAL YET if it would not read the same without the matches DartConnect has
+    # not closed: an achievement from one, and any leader or record card their hits or points
+    # change. So the Feed is worked out a second time from closed matches alone, and a card is
+    # final only if that pass has it word for word.
+    final = set()
+    for season in seasons:
+        final.update(_card_key(e) for e in _season_events(season, board_href, standings_href,
+                                                            award_href, final_only=True))
+    for e in all_events:
+        e["provisional"] = _card_key(e) not in final
+
     all_events.sort(key=lambda e: (_type_order(e["type"]), e.get("division") or ""))
     all_events.sort(key=lambda e: league_rank.get(
         next((l for l, n in fetch.LEAGUES if n == e["night"]), ""), len(league_rank)))
     all_events.sort(key=lambda e: e["date"], reverse=True)
     return all_events
+
+
+def _card_key(e):
+    """What a card says, and where: two passes agree on a card only if all of it matches."""
+    return (e["type"], e["date"], e["night"], e.get("division"), e["headline"], e["body"])
 
 
 def standings_by_night(season):
@@ -54,7 +78,8 @@ def standings_by_night(season):
     Returns [(date, {division: {team_id: pts}}, {team_id: matches_played})] in date order.
     Each side carries its own `points` (`left.points`, `right.points`). Summed per team, those
     reproduce DartConnect's `league_points` and `matches` exactly: verified across all six
-    seasons (26, 28, 8, 8, 31, 7 teams).
+    seasons (26, 28, 8, 8, 31, 7 teams). Every match DartConnect lists as played counts, closed
+    or not (PLAYED), because DartConnect's standings count both.
     """
     team_div = {c["id"]: c["division"] for c in season["standings"]["competitors"]}
     pts = collections.defaultdict(lambda: collections.defaultdict(int))
@@ -67,7 +92,7 @@ def standings_by_night(season):
                 if match_date != date:
                     continue
                 for m in matches:
-                    if m.get("status") != "C":
+                    if m.get("status") not in PLAYED:
                         continue
                     changed = True
                     left = m.get("left") or {}
@@ -94,8 +119,12 @@ def _rounds_by_night(season):
     return {date: c.most_common(1)[0][0] for date, c in counts.items()}
 
 
-def _season_events(season, board_href, standings_href, award_href):
-    """One night's league: achievements, All Star leaders, standings leaders and records."""
+def _season_events(season, board_href, standings_href, award_href, final_only=False):
+    """One night's league: achievements, All Star leaders, standings leaders and records.
+
+    `final_only` leaves out every match DartConnect has not closed -- its hits and its points --
+    so generate_events can tell which cards depend on one.
+    """
     if not season["dates"]:
         return []
     round_of = _rounds_by_night(season)
@@ -110,9 +139,11 @@ def _season_events(season, board_href, standings_href, award_href):
     prev_checkin = prev_checkout = None
     out = []
 
+    counted = ("C",) if final_only else PLAYED
     for date in season["dates"]:
         week = round_of[date]
-        night_hits = [h for h in season["hits"] if h["date"] == date]
+        night_hits = [h for h in season["hits"] if h["date"] == date
+                      and not (final_only and h.get("provisional"))]
         cum_hits.extend(night_hits)
 
         out.extend(_achievement_events(night_hits, week, date, night))
@@ -127,7 +158,7 @@ def _season_events(season, board_href, standings_href, award_href):
                 prev_div_leaders[d] = frozenset(
                     r["player"] for r in rows if r["points"] == top_pts)
 
-        _accumulate_standings(season["schedule"], date, standings_pts, team_div)
+        _accumulate_standings(season["schedule"], date, standings_pts, team_div, counted)
         out.extend(_standings_events(standings_pts, prev_standings, canonical, team_div,
                                      week, date, night, lambda d: standings_href(season, d)))
         for div in set(team_div.values()):
@@ -372,8 +403,9 @@ def _record_events(entries, prev, record_type, week, date, night, link_href):
 
 # ---------------------------------------------------------------- standings changes
 
-def _accumulate_standings(schedule, night, accum, team_div):
-    """Add the league points of every match completed on `night` (a date).
+def _accumulate_standings(schedule, night, accum, team_div, counted=PLAYED):
+    """Add the league points of every match played on `night` (a date) whose status is in
+    `counted` -- every played match (PLAYED), or only closed ones for the final-only pass.
 
     Uses each side's own `points` field -- NOT `home_league_points` / `away_league_points`,
     which belong to the side recorded as home on match night, and that is `left` only about
@@ -385,7 +417,7 @@ def _accumulate_standings(schedule, night, accum, team_div):
             if date != night:
                 continue
             for m in matches:
-                if m.get("status") != "C":
+                if m.get("status") not in counted:
                     continue
                 left = m.get("left") or {}
                 right = m.get("right") or {}
@@ -518,4 +550,5 @@ def _event(type, headline, body, week, date, division=None, hit=None,
         "link_label": headline,
         "icon_type":  icon_type,
         "icon_name":  icon_name,
+        "provisional": False,
     }

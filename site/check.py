@@ -3,6 +3,8 @@
 scraper/verify.py asserts the DATA is right -- totals, team mapping, scoring rules.
 This file asserts the SITE is right: the HTML and CSS that actually reach a phone, and since
 2026-11-13 the stylesheet's wider-screen layer that a tablet or desktop adds on top (section 16).
+Section 17 reads one thing besides public/: the open/ copies in data/seasons, which say which
+matches DartConnect has not closed, so it can tell which hits must be marked NOT FINAL YET.
 
 Everything here is a static check on public/. No browser is available, so anything that
 genuinely needs layout or paint (does a 46px-tall control end up 46px after the font loads?
@@ -1627,6 +1629,74 @@ def check_wide_screens(pages, css):
           f"{len(misplaced)} pages, e.g. {misplaced[:3]}")
 
 
+# ---------------------------------------------------------------- 17. not final yet
+
+# A match DartConnect lists as played but has not closed counts at once, from its copy in
+# data/seasons/<id>/open/ (owner, 2026-12-24). Every hit from it carries this tag in its small
+# print, and every page that shows one says what it means. The copies on disk say which recaps
+# those are: restated rather than imported from build.py, since this suite judges the output.
+NOT_FINAL_TAG  = '<span class="tag">NOT FINAL YET</span>'
+NOT_FINAL_NOTE = "DartConnect hasn&rsquo;t closed"
+RECAP_LINK     = r'href="(https://recap\.dartconnect\.com/games/[^"#?/]+)"'
+
+
+def open_recaps():
+    """The recap URL of every match the site counts from an open copy."""
+    return {f"https://recap.dartconnect.com/games/{p.stem}"
+            for p in (ROOT / "data" / "seasons").glob("*/open/*.json")}
+
+
+def check_not_final(pages, css):
+    print("\n17. NOT FINAL YET -- a match DartConnect has not closed counts, and says so")
+    unclosed = open_recaps()
+    print(f"  {len(unclosed)} match(es) counted from an open copy")
+
+    # Every hit row -- a player's hit list, an award's -- is tagged if, and only if, its turn is in
+    # a match DartConnect has not closed.
+    rows, wrong, tagged = 0, [], 0
+    for name, markup in pages.items():
+        for block in re.findall(r'<div class="hit"[^>]*>(.*?)</div>', markup, re.S):
+            rows += 1
+            link = re.search(RECAP_LINK, block)
+            has_tag = NOT_FINAL_TAG in block
+            tagged += has_tag
+            if bool(link and link.group(1) in unclosed) != has_tag:
+                wrong.append(f"{name}: {link.group(1)[-24:] if link else 'no recap link'}"
+                             f"{' tagged' if has_tag else ' untagged'}")
+    check(f"of {rows} hit rows, the {tagged} from the {len(unclosed)} open match(es) carry the "
+          "tag, and no other does", not wrong, f"{len(wrong)} wrong, e.g. {wrong[:3]}")
+
+    # A Feed card about a turn in such a match is tagged too. A card linking elsewhere may be as
+    # well -- a leader or standings card that would read differently without the open matches.
+    cards, untagged = 0, []
+    for name, markup in pages.items():
+        for href, inner in re.findall(r'<a class="feed-card" href="([^"]+)"[^>]*>(.*?)</a>',
+                                      markup, re.S):
+            if href in unclosed:
+                cards += 1
+                if NOT_FINAL_TAG not in inner:
+                    untagged.append(f"{name}: {href[-24:]}")
+    check(f"all {cards} Feed card(s) about a turn in an open match carry the tag",
+          not untagged, str(untagged[:3]))
+
+    # The tag says what it is on the page it is on, and is never put anywhere else.
+    stray = [n for n, m in pages.items() if 'class="tag"' in m.replace(NOT_FINAL_TAG, "")]
+    check("the tag class is used for NOT FINAL YET alone", not stray, str(stray[:3]))
+    unexplained = [n for n, m in pages.items() if NOT_FINAL_TAG in m and NOT_FINAL_NOTE not in m]
+    check("every page that shows the tag explains it", not unexplained, str(unexplained[:3]))
+    if not unclosed:
+        noted = [n for n, m in pages.items() if NOT_FINAL_NOTE in m or NOT_FINAL_TAG in m]
+        check("with no open match, no page carries the tag or its note", not noted,
+              str(noted[:3]))
+
+    # A muted outline: gold fill means a rare hit (DESIGN-SPEC), and a pending result is not one.
+    tag = merged_rules(css).get(".tag", {})
+    check("the tag is a muted outline -- muted text and border, no fill, never gold",
+          tag.get("color") == "var(--muted)" and "var(--muted)" in tag.get("border", "")
+          and not (tag.get("background") or tag.get("background-color"))
+          and "gold" not in " ".join(tag.values()), str(tag))
+
+
 # ---------------------------------------------------------------- main
 
 def main():
@@ -1664,6 +1734,7 @@ def main():
     check_both_nights(pages)
     check_player_pages(pages)
     check_wide_screens(pages, css)
+    check_not_final(pages, css)
 
     print(f"\n{'ALL CHECKS PASSED' if not failures else str(len(failures)) + ' CHECK(S) FAILED'}")
     if failures:
