@@ -95,12 +95,20 @@ This discovery removed what had been the single largest piece of remaining build
 - **A bye is a row with one side null** (`is_bye: true`, the other side's `id`/`team_name` null). So
   every past Division 1 bye lingers in the lineups feed with status `P` forever.
 - **Status `A` lingers after a match ends.** `P` pending → `A` started → `C` complete, but a finished
-  match stays `A` until it is finalised (three from 11-10 were still `A` the next afternoon). `A` is
-  not "live". DartConnect's real live list is `POST .../matches/live/{season}` (empty off match night);
-  unused, because the site never rebuilds on a Tuesday night.
-  **DartConnect's standings already count an `A` match** — its `league_points` and `matches` — though
-  `fetch.py` will not archive it and the Feed's standings leave it out until it is `C`. `verify.py`
-  §14 takes open matches back out of DartConnect's numbers before comparing (2026-11-18).
+  match stays `A` until it is finalised (three from 11-10 were still `A` the next afternoon, and one
+  of them for three weeks). `A` alone is not "live". DartConnect's real live list is
+  `POST .../matches/live/{season}` (empty off match night); unused.
+  **DartConnect's standings already count an `A` match** — its `league_points`, `matches`, legs and
+  team averages — though `fetch.py` will not archive it and the Feed's standings leave it out until
+  it is `C`. `verify.py` §14 takes open matches back out of DartConnect's numbers before comparing
+  (2026-11-18), and §11b sets their teams aside from the team averages (2026-12-02).
+- **A match still being played is in DartConnect's standings but not in `matches.json`.** The lineups
+  feed (`fixtures.json`) has it at `A` with a `dc_match_id`. `matches.json` lists a match only once it
+  is finished. The standings count it part-way: a match played, and the points and legs so far. The
+  site *does* rebuild during a match night: GitHub started Tuesday's 2 AM run at 11:34 PM on 12-01,
+  and make-ups are played on other nights (The Drunken Sailors v W2D, Wednesday 12-02). Until such a
+  match is listed, `verify._live_matches` finds it, and §14 and §11b leave its two teams out, with a
+  NOTE (2026-12-02).
 - **On the Schedule, HOME = `left`, by owner decision (2026-11-11).** DartConnect's own live view maps
   `home: left, away: right`. But the side recorded as home *on the night* matched `left` in only
   64 of 127 played matches, and some teams are `left` in 2 of 12 fixtures — so `left` is a scheduling

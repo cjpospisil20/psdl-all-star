@@ -3,7 +3,7 @@
 These assertions encode the rules that were hard to get right, and the two bugs that were
 actually found and fixed during development. They exist to stop those bugs coming back.
 """
-import collections, pathlib, re, sys
+import collections, json, pathlib, re, sys
 from decimal import Decimal, ROUND_DOWN, ROUND_HALF_UP
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -425,12 +425,22 @@ def check_every_leg(season):
     # The team averages DartConnect shows on Standings count every leg too, so a team's players,
     # added up, should give them -- the team page says so. Rounding and DartConnect's own oddities
     # leave a few '01 figures a little off; only a gross difference fails.
-    exact, wide, teams = 0, [], 0
+    #
+    # DartConnect's averages also count the legs of a match it has not closed (status 'A') and of
+    # one it is still playing (_live_matches), and the archive holds closed matches only. So a
+    # team with such a match is set aside until it closes, as §14 sets its points aside: one open
+    # match put Boats & Hoes' '01 0.6 off and blocked the 2026-11-19 and 2026-11-24 deploys.
+    _open_labels, _open_pts, open_mp = _open_matches(season)
+    unarchived = set(open_mp) | _live_matches(season)[1]
+    exact, wide, teams, aside = 0, [], 0, []
     for c in season["standings"]["competitors"]:
         team = players.clean_team(c["team_name"])
         darts01 = credited[team]["01 darts"] + short[team]["01 darts"]
         darts_crk = credited[team]["cricket darts"] + short[team]["cricket darts"]
         if not darts01 or not darts_crk or c.get("ppr") in (None, "") or c.get("mpr") in (None, ""):
+            continue
+        if c["id"] in unarchived:
+            aside.append(team)
             continue
         teams += 1
         three = Decimal(credited[team]["01 points"] * 3) / Decimal(darts01)
@@ -439,6 +449,9 @@ def check_every_leg(season):
         if abs(three - Decimal(str(c["ppr"]))) > Decimal("0.5") \
                 or abs(mpr - Decimal(str(c["mpr"]))) > Decimal("0.05"):
             wide.append(f"{team}: '01 {three:.2f} v {c['ppr']}, CRK {mpr:.2f} v {c['mpr']}")
+    if aside:
+        print(f"  NOTE  set aside from the team averages until DartConnect closes their match, "
+              f"which its averages count and the archive does not hold yet: {', '.join(aside)}")
     print(f"  NOTE  {exact} of {teams} teams' players add up exactly to DartConnect's '01 and CRK")
     check(f"all {teams} teams' players add up to DartConnect's team averages, near enough",
           not wide, str(wide[:3]))
@@ -552,6 +565,38 @@ def _open_matches(season):
     return labels, pts, played
 
 
+def _live_matches(season):
+    """Matches DartConnect is still playing, which are in its standings but not yet its match list.
+
+    Returns ([label], {team_id}). A match DartConnect has started has a dc_match_id on the
+    lineups feed (fixtures.json), and its standings count it part-way: a match played, the league
+    points and legs so far, and those legs in the team averages. matches.json lists it only once it
+    is finished, so until then neither its points nor its legs can be known here. A run during a
+    match night failed §11b and §14 over one on 2026-12-02 (DuckDown Darts v The Icelandic National
+    Darts Team, at 11:34 PM), and a Wednesday make-up did it again on 2026-12-03. Only an active
+    season's lineups feed is refreshed, so no other season's is read.
+    """
+    path = season["dir"] / "fixtures.json"
+    if not season["active"] or not path.exists():
+        return [], set()
+    listed_ids, listed_dc = set(), set()
+    for by_date in season["schedule"].get("reg", {}).values():
+        for matches in by_date.values():
+            for m in matches:
+                listed_ids.add(m.get("id"))
+                listed_dc.add(m.get("dc_match_id"))
+    labels, teams = [], set()
+    for f in json.loads(path.read_text(encoding="utf-8")).get("fixtures", []):
+        if not f.get("dc_match_id") or f["dc_match_id"] in listed_dc or f.get("id") in listed_ids:
+            continue
+        left, right = f.get("left") or {}, f.get("right") or {}
+        labels.append(f"{f.get('division')} {f.get('sched_date')} "
+                      f"{players.clean_team(left.get('team_name'))} v "
+                      f"{players.clean_team(right.get('team_name'))}")
+        teams.update(side["id"] for side in (left, right) if side.get("id"))
+    return labels, teams
+
+
 def check_feed_accuracy(seasons):
     """Section 14: the Feed's standings agree with DartConnect.
 
@@ -563,6 +608,10 @@ def check_feed_accuracy(seasons):
     before comparing: the two must still agree exactly, and a match that is only waiting to be
     closed never fails the gate (ROADMAP Step 2). Counting them in full blocked the 2026-11-18
     deploy over three such matches.
+
+    A match still being played is in DartConnect's standings too, part-way, but not yet in its
+    match list, so its points are unknown here (_live_matches). Its two teams sit out the exact
+    comparison until it is listed -- for the few hours a match lasts -- and a NOTE names it.
     """
     print("\n14. The Feed agrees with DartConnect")
     import feed as feed_mod
@@ -576,7 +625,12 @@ def check_feed_accuracy(seasons):
         if open_labels:
             print(f"  NOTE  {night}: {len(open_labels)} match(es) DartConnect has not closed, "
                   f"in its standings but not yet the Feed's: {'; '.join(open_labels)}")
-        dc = {c["id"]: c for c in season["standings"]["competitors"]}
+        live_labels, live_teams = _live_matches(season)
+        if live_labels:
+            print(f"  NOTE  {night}: {len(live_labels)} match(es) still being played, in "
+                  f"DartConnect's standings part-way but not yet its match list; their teams sit "
+                  f"out the next two checks: {'; '.join(live_labels)}")
+        dc = {c["id"]: c for c in season["standings"]["competitors"] if c["id"] not in live_teams}
         wrong_pts, wrong_mp = [], []
         for c in dc.values():
             tid = c["id"]
