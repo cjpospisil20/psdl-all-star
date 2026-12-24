@@ -5,8 +5,8 @@
 
 **Last updated:** 2026-12-24
 **Owner:** cjpospisil20@gmail.com
-**Status:** Live at <https://psdartleague.com/>, rebuilt by GitHub Actions the morning after each
-match night — 1,169 static pages from 519 archived matches across six seasons of both nights (Monday
+**Status:** Live at <https://psdartleague.com/>, rebuilt by GitHub Actions at 2 AM New York time
+the morning after each match night — 1,169 static pages from 519 archived matches across six seasons of both nights (Monday
 and Tuesday leagues, back to Fall 2025), plus each night's Schedule of match nights still to come.
 Built for a phone; from 768px it opens out into a desktop layout. Not yet reconciled with the
 commissioners. ROADMAP Steps 1–3 complete; Step 15's domain and HTTPS done early; part of Step 10
@@ -256,8 +256,8 @@ design/assets/         psdl-mark.png, psdl-wordmark-white.png — copied into pu
 DESIGN-SPEC.md         the design contract: palette, type, stat vocabulary, hard requirements
 CLAUDE.md              project conventions — read before touching site/ or scraper/
 README.md              outward-facing description and local run instructions
-.github/workflows/build.yml   weekly rebuild — Wed 07:00 UTC (small hours in Brooklyn,
-                       hours after the last dart), with a Thursday catch-up pass
+.github/workflows/build.yml   the rebuild — started at 2 AM New York time Tue + Wed by
+                       cron-job.org; GitHub's own 07:17 UTC Tue/Wed/Thu cron is the backup
 
 data/seasons.json      every season of both leagues (id, league, night, label, start date)
 data/seasons/<id>/     one DartConnect season: recaps/*.json (the permanent archive),
@@ -328,9 +328,10 @@ season, so it is a season-long landmark, not a weekly feature. Season to date: 2
    pages that were built for this were retired with the Match tab (2026-11-11); every hit on a
    player page still links to its DartConnect recap, naming set and game — and git history has
    `match_page()` if a commissioners-only per-match view is wanted back.
-3. **Scheduled runs** — **done**, in `.github/workflows/build.yml`: Wednesday 07:00 UTC with a
-   Thursday catch-up, since GitHub sometimes drops scheduled runs and `fetch.py` skips anything
-   already archived. The order is `fetch.py` → `verify.py` → `build.py` → `check.py`; run it in that
+3. **Scheduled runs** — **done**, in `.github/workflows/build.yml`. cron-job.org starts it at 2 AM
+   New York time every Tuesday and Wednesday (2026-11-18), because GitHub starts its own scheduled
+   runs hours late. GitHub's 07:17 UTC Tuesday, Wednesday and Thursday runs stay as the backup and a
+   second pass; `fetch.py` skips anything already archived. The order is `fetch.py` → `verify.py` → `build.py` → `check.py`; run it in that
    order by hand too, and never publish a build whose verify failed. The workflow runs
    `site/check.py` after the build; both gates fail the job and so block the deploy.
 4. **Forfeit handling** — flag forfeited matches as *awaiting commissioner credit* so they can't be
